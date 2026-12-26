@@ -21,3 +21,11 @@ class MBHoodDataAI(HoodDataAI.HoodDataAI):
         self.addDistObj(trolley)
         self.treasurePlanner = MBTreasurePlannerAI.MBTreasurePlannerAI(self.zoneId)
         self.treasurePlanner.start()
+        self.starPlanner = MBTreasurePlannerAI.MBStarPlannerAI(self.zoneId)
+        self.starPlanner.start()
+
+    def shutdown(self):
+        self.starPlanner.stop()
+        self.starPlanner.deleteAllTreasuresNow()
+        self.starPlanner = None
+        HoodDataAI.HoodDataAI.shutdown(self)
