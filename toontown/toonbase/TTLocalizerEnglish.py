@@ -75,6 +75,7 @@ lTheBrrrgh = 'The Brrrgh'
 lGardenGrove = 'Garden Grove'
 lDockHarbor = "Dock Harbor"
 lSlumberSprings = "Slumber Springs"
+lMoonbeamBase = "Moonbeam Base"
 lMelodyMeadow = "Melody Meadow"
 lToontownCentral = 'Toontown Central'
 lToonHQ = 'Toon HQ'
@@ -135,7 +136,7 @@ TheBrrrgh = ('to', 'in', lTheBrrrgh)
 MelodyMeadow = ('to', 'in', lMelodyMeadow)
 GardenGrove = ('to', 'in', lGardenGrove)
 OutdoorZone = ('to', 'in', lOutdoorZone)
-FunnyFarm = ('to the', 'in the', 'Funny Farm')
+FunnyFarm = ('to', 'in', lMoonbeamBase)
 SpeedwayPark = ('to', 'in', lSpeedwayPark)
 SlumberSprings = ('to', 'in', lSlumberSprings)
 BossbotHQ = ('to', 'in', 'Bossbot HQ')
@@ -7242,12 +7243,16 @@ NPCToonNames = {20000: 'Tutorial Tom',
  7006: 'Gimmy Ahand',
  7007: 'Dewin Tymme',
  7008: 'Ima Cagedtoon',
- 7009: 'Jimmy Thelock'}
+ 7009: 'Jimmy Thelock',
+ 7101: 'Clerk Lunette',
+ 7102: 'Clerk Orbert',
+ 7103: 'Fisherman Neil Downe'}
 zone2TitleDict = {2513: ('Toon Hall', ''),
  2514: ('Toontown Bank', ''),
  2516: ('Toontown School House', ''),
  2518: ('Toontown Library', ''),
  2519: ('Gag Shop', ''),
+ 7501: ('Gag Shop', ''),
  2520: (lToonHQ, ''),
  2521: ('Clothing Shop', ''),
  2522: ('Pet Shop', ''),

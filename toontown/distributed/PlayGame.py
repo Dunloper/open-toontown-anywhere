@@ -16,6 +16,7 @@ from toontown.hood import DGHood
 from toontown.hood import DLHood
 from toontown.hood import GSHood
 from toontown.hood import OZHood
+from toontown.hood import MBHood
 from toontown.hood import GZHood
 from toontown.hood import SellbotHQ, CashbotHQ, LawbotHQ, BossbotHQ
 from toontown.hood import TutorialHood
@@ -38,6 +39,7 @@ class PlayGame(StateData.StateData):
      ToontownGlobals.SlumberSprings: DLHood.DLHood,
      ToontownGlobals.SpeedwayPark: GSHood.GSHood,
      ToontownGlobals.OutdoorZone: OZHood.OZHood,
+     ToontownGlobals.MoonbeamBase: MBHood.MBHood,
      ToontownGlobals.Tutorial: TutorialHood.TutorialHood,
      ToontownGlobals.MyEstate: EstateHood.EstateHood,
      ToontownGlobals.BossbotHQ: BossbotHQ.BossbotHQ,
@@ -54,6 +56,7 @@ class PlayGame(StateData.StateData):
      ToontownGlobals.SlumberSprings: 'DLHood',
      ToontownGlobals.SpeedwayPark: 'GSHood',
      ToontownGlobals.OutdoorZone: 'OZHood',
+     ToontownGlobals.MoonbeamBase: 'MBHood',
      ToontownGlobals.Tutorial: 'TutorialHood',
      ToontownGlobals.MyEstate: 'EstateHood',
      ToontownGlobals.BossbotHQ: 'BossbotHQ',
@@ -75,6 +78,7 @@ class PlayGame(StateData.StateData):
           'DLHood',
           'GSHood',
           'OZHood',
+          'MBHood',
           'GZHood',
           'SellbotHQ',
           'CashbotHQ',
@@ -91,6 +95,7 @@ class PlayGame(StateData.StateData):
          State.State('DLHood', self.enterDLHood, self.exitDLHood, ['quietZone']),
          State.State('GSHood', self.enterGSHood, self.exitGSHood, ['quietZone']),
          State.State('OZHood', self.enterOZHood, self.exitOZHood, ['quietZone']),
+         State.State('MBHood', self.enterMBHood, self.exitMBHood, ['quietZone']),
          State.State('GZHood', self.enterGZHood, self.exitGZHood, ['quietZone']),
          State.State('BossbotHQ', self.enterBossbotHQ, self.exitBossbotHQ, ['quietZone']),
          State.State('SellbotHQ', self.enterSellbotHQ, self.exitSellbotHQ, ['quietZone']),
@@ -508,6 +513,13 @@ class PlayGame(StateData.StateData):
         self.hood.enter(requestStatus)
 
     def exitOZHood(self):
+        self._destroyHood()
+
+    def enterMBHood(self, requestStatus):
+        self.accept(self.hoodDoneEvent, self.handleHoodDone)
+        self.hood.enter(requestStatus)
+
+    def exitMBHood(self):
         self._destroyHood()
 
     def enterGZHood(self, requestStatus):

@@ -150,6 +150,7 @@ MelodyMeadow = 4000
 GardenGrove = 5000
 OutdoorZone = 6000
 FunnyFarm = 7000
+MoonbeamBase = FunnyFarm  # the never used Funny Farm slot is Moonbeam Base
 SpeedwayPark = 8000
 SlumberSprings = 9000
 BarnacleBoulevard = 1100
@@ -479,7 +480,7 @@ dnaMap = {Tutorial: 'toontown_central',
  SpeedwayPark: 'goofy_speedway',
  TheBrrrgh: 'the_burrrgh',
  GardenGrove: 'daisys_garden',
- FunnyFarm: 'not done yet',
+ FunnyFarm: 'moonbeam_base',
  SlumberSprings: 'donalds_dreamland',
  OutdoorZone: 'outdoor_zone',
  BossbotHQ: 'cog_hq_bossbot',
@@ -512,7 +513,7 @@ safeZoneCountMap = {MyEstate: 8,
  SpeedwayPark: 500,
  TheBrrrgh: 8,
  GardenGrove: 9,
- FunnyFarm: 500,
+ FunnyFarm: 4,
  SlumberSprings: 5,
  OutdoorZone: 500,
  GolfZone: 500,
@@ -827,6 +828,7 @@ CashbotBossGoonImpact = 0.1
 CashbotBossKnockoutDamage = 15
 TTWakeWaterHeight = -4.79
 DDWakeWaterHeight = 1.669
+MBWakeWaterHeight = -0.87
 EstateWakeWaterHeight = -.3
 OZWakeWaterHeight = -0.5
 WakeRunDelta = 0.1
