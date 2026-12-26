@@ -134,7 +134,7 @@ def keep_shared_log(who,note,text):
         path=os.path.join(SHARE_DIR,"%s-%s.json"%(time.strftime("%Y%m%d-%H%M%S",time.gmtime()),os.urandom(4).hex()))
         with open(path+".new","w") as f: json.dump({"who":who,"note":note,"text":text},f)
         os.replace(path+".new",path)          # (the sender never sees half a file)
-        for f in sorted(f for f in os.listdir(SHARE_DIR) if f.endswith(".json"))[:-SHARE_KEEP]: os.remove(os.path.join(SHARE_DIR,f))
+        for f in sorted(os.listdir(SHARE_DIR))[:-SHARE_KEEP]: os.remove(os.path.join(SHARE_DIR,f))
     except Exception as e: print("share log: could not keep a copy:",type(e).__name__,flush=True)
 def share_log(ip,raw,name="",note=""):
     try: url=open(SHARE_HOOK_FILE).read().strip()
