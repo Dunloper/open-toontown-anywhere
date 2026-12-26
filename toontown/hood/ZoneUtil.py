@@ -230,6 +230,9 @@ def getWakeInfo(hoodId = None, zoneId = None):
         elif canonicalZoneId == OutdoorZone:
             wakeWaterHeight = OZWakeWaterHeight
             showWake = 1
+        elif canonicalZoneId == MoonbeamBase:
+            wakeWaterHeight = MBWakeWaterHeight
+            showWake = 1
         elif hoodId == MyEstate:
             wakeWaterHeight = EstateWakeWaterHeight
             showWake = 1

@@ -34,6 +34,7 @@ from toontown.hood.GZHoodDataAI import GZHoodDataAI
 from toontown.hood.LawbotHQDataAI import LawbotHQDataAI
 from toontown.hood.MMHoodDataAI import MMHoodDataAI
 from toontown.hood.OZHoodDataAI import OZHoodDataAI
+from toontown.hood.MBHoodDataAI import MBHoodDataAI
 from toontown.hood.TTHoodDataAI import TTHoodDataAI
 from toontown.pets.PetManagerAI import PetManagerAI
 from toontown.quest.QuestManagerAI import QuestManagerAI
@@ -368,6 +369,16 @@ class ToontownAIRepository(ToontownInternalRepository):
             (ToontownGlobals.PajamaPlace, 1, 1)
         )
         self.generateHood(DLHoodDataAI, ToontownGlobals.SlumberSprings)
+
+        # Moonbeam Base
+        self.zoneTable[ToontownGlobals.MoonbeamBase] = (
+            (ToontownGlobals.MoonbeamBase, 1, 0),
+        )
+        if getModelPath().findFile(self.genDNAFileName(ToontownGlobals.MoonbeamBase)).empty():
+            # its resources are not on this server yet: leave it closed rather than fail to start the district
+            self.notify.warning('Moonbeam Base is closed: %s was not found' % self.genDNAFileName(ToontownGlobals.MoonbeamBase))
+        else:
+            self.generateHood(MBHoodDataAI, ToontownGlobals.MoonbeamBase)
 
         # Bossbot HQ
         self.zoneTable[ToontownGlobals.BossbotHQ] = (

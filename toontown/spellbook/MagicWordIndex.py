@@ -744,6 +744,8 @@ class Teleport(MagicWord):
                        'oz': ToontownGlobals.OutdoorZone,
                        'aa': ToontownGlobals.OutdoorZone,
                        'gz': ToontownGlobals.GolfZone,
+                       'moon': ToontownGlobals.MoonbeamBase,
+                       'mb': ToontownGlobals.MoonbeamBase,
                        'sbhq': ToontownGlobals.SellbotHQ,
                        'factory': ToontownGlobals.SellbotFactoryExt,
                        'cbhq': ToontownGlobals.CashbotHQ,

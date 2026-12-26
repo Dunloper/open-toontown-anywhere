@@ -26,7 +26,11 @@ def getDifficulty(trolleyZone):
 
 
 def getSafezoneId(trolleyZone):
-    return ZoneUtil.getCanonicalHoodId(trolleyZone)
+    hoodId = ZoneUtil.getCanonicalHoodId(trolleyZone)
+    if hoodId == ToontownGlobals.MoonbeamBase:
+        # The trolley games have no settings of their own for Moonbeam Base: it plays like the playground before it.
+        hoodId = ToontownGlobals.SlumberSprings
+    return hoodId
 
 
 def getScoreMult(trolleyZone):

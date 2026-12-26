@@ -793,6 +793,9 @@ for zone, rodDict in list(__pondInfoDict.items()):
             fishList = rarityDict.setdefault(rarity, [])
             fishList.extend(anywhereFishList)
 
+# Moonbeam Base has no fish of its own yet: its pond is stocked like the one in Slumber Springs.
+__pondInfoDict[TTG.MoonbeamBase] = copy.deepcopy(__pondInfoDict[TTG.SlumberSprings])
+
 def getPondDict(zoneId):
     print(__pondInfoDict[zoneId])
 
