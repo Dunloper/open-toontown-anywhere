@@ -372,8 +372,15 @@ class ToontownAIRepository(ToontownInternalRepository):
 
         # Moonbeam Base
         self.zoneTable[ToontownGlobals.MoonbeamBase] = (
-            (ToontownGlobals.MoonbeamBase, 1, 0),
+            (ToontownGlobals.MoonbeamBase, 1, 0), (ToontownGlobals.CometCourt, 1, 1)
         )
+        if getModelPath().findFile(self.genDNAFileName(ToontownGlobals.CometCourt)).empty():
+            # the street's resources are not on this server yet: open the playground without it
+            self.notify.warning('Comet Court is closed: %s was not found' % self.genDNAFileName(ToontownGlobals.CometCourt))
+            ToontownGlobals.HoodHierarchy[ToontownGlobals.MoonbeamBase] = ()
+            self.zoneTable[ToontownGlobals.MoonbeamBase] = (
+                (ToontownGlobals.MoonbeamBase, 1, 0),
+            )
         if getModelPath().findFile(self.genDNAFileName(ToontownGlobals.MoonbeamBase)).empty():
             # its resources are not on this server yet: leave it closed rather than fail to start the district
             self.notify.warning('Moonbeam Base is closed: %s was not found' % self.genDNAFileName(ToontownGlobals.MoonbeamBase))
