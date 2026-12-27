@@ -138,7 +138,8 @@ class MBRoom(DirectObject):
 class MBGagShop(MBRoom):
     """The test window behind the clerks: every so often the cannon throws a pie at the volunteer, who does not seem to mind."""
     Period = 11.0
-    Flight = 0.55
+    Flight = 0.7
+    Loaded = 3.5
     Splat = 4.5
 
     def __init__(self, room):
@@ -151,7 +152,8 @@ class MBGagShop(MBRoom):
         if self.ok:
             self.cannonPos = self.cannon.getPos()
             self.piePos = self.pie.getPos()
-            self.pieEnd = self.buddy.getPos() + Vec3(-1.6, -0.6, 8.2)
+            self.pieRoll = self.pie.getR()      # tipped to lie in the mouth of the cannon
+            self.pieEnd = self.buddy.getPos() + Vec3(-0.9, -0.9, 7.2)
             self.pie.hide()
             self.splat.hide()
         weight = room.find('**/mb_hangweight')
@@ -169,9 +171,14 @@ class MBGagShop(MBRoom):
         if t < self.Flight:
             u = t / self.Flight
             pos = self.piePos + (self.pieEnd - self.piePos) * u
-            pos.setZ(pos.getZ() + 5.0 * u * (1.0 - u))
+            pos.setZ(pos.getZ() + 4.0 * u * (1.0 - u))
             self.pie.setPos(pos)
-            self.pie.setR(200 * u)
+            self.pie.setR(self.pieRoll + 380 * u)
+            self.pie.show()
+        elif self.pieRoll and t > self.Period - self.Loaded:
+            # the next one is loaded
+            self.pie.setPos(self.piePos)
+            self.pie.setR(self.pieRoll)
             self.pie.show()
         else:
             self.pie.hide()
