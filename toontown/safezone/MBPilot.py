@@ -6,7 +6,7 @@ from toontown.toonbase import ToontownGlobals
 class MBPilot:
     """The rocket's pilot at Moonbeam Base: a cat, fast asleep in the cockpit chair. It is a toon like any other, posed rather than
     animated, and it is only drawn when somebody is close enough to look in through the window."""
-    SeenFrom = 46
+    SeenFrom = 95
     ZColor = Vec4(0.87, 0.97, 1.0, 1.0)
 
     def __init__(self, seat):
