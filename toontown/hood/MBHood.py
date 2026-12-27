@@ -1,13 +1,15 @@
 from . import ToonHood
 from toontown.safezone import MBSafeZoneLoader
+from toontown.town import MBTownLoader
 from toontown.toonbase.ToontownGlobals import *
 
 class MBHood(ToonHood.ToonHood):
-    """Moonbeam Base. A playground only for now: its streets are not built yet, so there is no town loader."""
+    """Moonbeam Base and its street, Comet Court."""
 
     def __init__(self, parentFSM, doneEvent, dnaStore, hoodId):
         ToonHood.ToonHood.__init__(self, parentFSM, doneEvent, dnaStore, hoodId)
         self.id = MoonbeamBase
+        self.townLoaderClass = MBTownLoader.MBTownLoader
         self.safeZoneLoaderClass = MBSafeZoneLoader.MBSafeZoneLoader
         self.storageDNAFile = None
         self.skyFile = 'phase_8/models/props/MB_sky'
