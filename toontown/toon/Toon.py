@@ -966,6 +966,7 @@ class Toon(Avatar.Avatar, ToonHead):
 
             shirtTex = loader.loadTexture(texName, okMissing=True)
             if shirtTex is None:
+                self.notify.warning('Failed to load clothing texture %s; falling back to default' % texName)
                 self.sendLogSuspiciousEvent('failed to load texture %s' % texName)
                 shirtTex = loader.loadTexture(ToonDNA.Shirts[0])
             shirtTex.setMinfilter(Texture.FTLinearMipmapLinear)
@@ -982,6 +983,7 @@ class Toon(Avatar.Avatar, ToonHead):
 
             sleeveTex = loader.loadTexture(texName, okMissing=True)
             if sleeveTex is None:
+                self.notify.warning('Failed to load clothing texture %s; falling back to default' % texName)
                 self.sendLogSuspiciousEvent('failed to load texture %s' % texName)
                 sleeveTex = loader.loadTexture(ToonDNA.Sleeves[0])
             sleeveTex.setMinfilter(Texture.FTLinearMipmapLinear)
@@ -1005,6 +1007,7 @@ class Toon(Avatar.Avatar, ToonHead):
 
             bottomTex = loader.loadTexture(texName, okMissing=True)
             if bottomTex is None:
+                self.notify.warning('Failed to load clothing texture %s; falling back to default' % texName)
                 self.sendLogSuspiciousEvent('failed to load texture %s' % texName)
                 if self.style.getGender() == 'm':
                     bottomTex = loader.loadTexture(ToonDNA.BoyShorts[0])
