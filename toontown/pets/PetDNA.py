@@ -85,6 +85,7 @@ PetRarities = {'body': {ToontownGlobals.ToontownCentral: {'threeStripe': 50,
                                              'turtle': 25,
                                              'giraffe': 20,
                                              'leopard': 10}}}
+PetRarities['body'][ToontownGlobals.MoonbeamBase] = PetRarities['body'][ToontownGlobals.SlumberSprings]
 BodyTextures = {'dots': 'phase_4/maps/BeanbodyDots6.jpg',
  'threeStripe': 'phase_4/maps/Beanbody3stripes6.jpg',
  'tigerStripe': 'phase_4/maps/BeanbodyZebraStripes6.jpg',

@@ -7246,7 +7246,23 @@ NPCToonNames = {20000: 'Tutorial Tom',
  7009: 'Jimmy Thelock',
  7101: 'Clerk Lunette',
  7102: 'Clerk Orbert',
- 7103: 'Fisherman Neil Downe'}
+ 7103: 'Fisherman Neil Downe',
+ 7104: lHQOfficerM,
+ 7105: lHQOfficerF,
+ 7106: lHQOfficerF,
+ 7107: lHQOfficerM,
+ 7108: 'Clerk Barker Side',
+ 7109: 'Clerk Kat Astrophe',
+ 7110: 'Clerk Sue Pernova',
+ 7111: 'Tailor Velma Crow'}
+MBBoardLaunch = 'LAUNCHES IN %s'
+MBBoardLiftOff = 'LIFT-OFF!'
+MBBoardAway = 'BACK IN A BIT'
+MBBoardLanding = 'MIND YOUR HEADS'
+MBBoardUp = 'GOING UP'
+MBBoardDown = 'GOING DOWN'
+MBBoardWaiting = 'HOP ON'
+MBBoardClear = 'ALL CLEAR'
 zone2TitleDict = {2513: ('Toon Hall', ''),
  2514: ('Toontown Bank', ''),
  2516: ('Toontown School House', ''),

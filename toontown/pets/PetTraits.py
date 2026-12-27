@@ -121,7 +121,8 @@ class PetTraits:
          ToontownGlobals.GardenGrove: (0.4, 0.75),
          ToontownGlobals.MelodyMeadow: (0.5, 0.8),
          ToontownGlobals.TheBrrrgh: (0.6, 0.85),
-         ToontownGlobals.SlumberSprings: (0.7, 0.9)}
+         ToontownGlobals.SlumberSprings: (0.7, 0.9),
+         ToontownGlobals.MoonbeamBase: (0.7, 0.9)}
 
     class StdDecDistrib(TraitDistribution):
         TraitType = TraitDistribution.TraitTypes.DECREASING
@@ -130,7 +131,8 @@ class PetTraits:
          ToontownGlobals.GardenGrove: (0.25, 0.6),
          ToontownGlobals.MelodyMeadow: (0.2, 0.5),
          ToontownGlobals.TheBrrrgh: (0.15, 0.4),
-         ToontownGlobals.SlumberSprings: (0.1, 0.3)}
+         ToontownGlobals.SlumberSprings: (0.1, 0.3),
+         ToontownGlobals.MoonbeamBase: (0.1, 0.3)}
 
     class ForgetfulnessDistrib(TraitDistribution):
         TraitType = TraitDistribution.TraitTypes.DECREASING
@@ -139,7 +141,8 @@ class PetTraits:
          ToontownGlobals.GardenGrove: (0.0, 0.8),
          ToontownGlobals.MelodyMeadow: (0.0, 0.7),
          ToontownGlobals.TheBrrrgh: (0.0, 0.6),
-         ToontownGlobals.SlumberSprings: (0.0, 0.5)}
+         ToontownGlobals.SlumberSprings: (0.0, 0.5),
+         ToontownGlobals.MoonbeamBase: (0.0, 0.5)}
 
     TraitDescs = (('forgetfulness', ForgetfulnessDistrib(), True),
      ('boredomThreshold', StdIncDistrib(), True),

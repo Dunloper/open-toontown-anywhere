@@ -5,7 +5,7 @@ from toontown.toonbase.ToontownGlobals import *
 import random
 from direct.distributed import DistributedObject
 from direct.directnotify import DirectNotifyGlobal
-from . import ToonInteriorColors
+from . import MBInteriors, ToonInteriorColors
 from toontown.hood import ZoneUtil
 
 class DistributedGagshopInterior(DistributedObject.DistributedObject):
@@ -13,6 +13,7 @@ class DistributedGagshopInterior(DistributedObject.DistributedObject):
     def __init__(self, cr):
         DistributedObject.DistributedObject.__init__(self, cr)
         self.dnaStore = cr.playGame.dnaStore
+        self.moonRoom = None
 
     def generate(self):
         DistributedObject.DistributedObject.generate(self)
@@ -70,7 +71,7 @@ class DistributedGagshopInterior(DistributedObject.DistributedObject):
         self.dnaStore = base.cr.playGame.dnaStore
         self.randomGenerator = random.Random()
         self.randomGenerator.seed(self.zoneId)
-        self.interior = loader.loadModel('phase_4/models/modules/gagShop_interior')
+        self.interior = MBInteriors.loadRoom(MBInteriors.GagShopRoom, 'phase_4/models/modules/gagShop_interior')
         self.interior.reparentTo(render)
         hoodId = ZoneUtil.getCanonicalHoodId(self.zoneId)
         self.colors = ToonInteriorColors.colors[hoodId]
@@ -89,8 +90,14 @@ class DistributedGagshopInterior(DistributedObject.DistributedObject):
         del self.dnaStore
         del self.randomGenerator
         self.interior.flattenMedium()
+        if not self.interior.find('**/mb_buddy').isEmpty():
+            self.moonRoom = MBInteriors.MBGagShop(self.interior)
+            self.moonRoom.start()
 
     def disable(self):
+        if self.moonRoom:
+            self.moonRoom.destroy()
+            self.moonRoom = None
         self.interior.removeNode()
         del self.interior
         DistributedObject.DistributedObject.disable(self)

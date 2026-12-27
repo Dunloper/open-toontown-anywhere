@@ -3,6 +3,8 @@ from direct.directnotify import DirectNotifyGlobal
 from . import DistributedDoorAI, DistributedHQInteriorAI, FADoorCodes, DoorTypes
 from toontown.toon import NPCToons
 from toontown.quest import Quests
+from toontown.hood import ZoneUtil
+from toontown.toonbase import ToontownGlobals
 
 class HQBuildingAI:
 
@@ -39,7 +41,11 @@ class HQBuildingAI:
         door0.setOtherDoor(insideDoor0)
         insideDoor0.setOtherDoor(door0)
         door1.setOtherDoor(insideDoor1)
-        insideDoor1.setOtherDoor(door1)
+        if ZoneUtil.getCanonicalHoodId(self.exteriorZone) == ToontownGlobals.MoonbeamBase:
+            # this HQ has one door on the outside, so both of the inside ones lead out of it
+            insideDoor1.setOtherDoor(door0)
+        else:
+            insideDoor1.setOtherDoor(door1)
         door0.zoneId = self.exteriorZone
         door1.zoneId = self.exteriorZone
         insideDoor0.zoneId = self.interiorZone

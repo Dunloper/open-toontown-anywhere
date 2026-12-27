@@ -11,7 +11,7 @@ from direct.fsm import ClassicFSM, State
 from direct.distributed import DistributedObject
 from direct.fsm import State
 import random
-from . import ToonInteriorColors
+from . import MBInteriors, ToonInteriorColors
 from toontown.hood import ZoneUtil
 from toontown.toon import ToonDNA
 from toontown.toon import ToonHead
@@ -82,11 +82,17 @@ class DistributedToonInterior(DistributedObject.DistributedObject):
         self.dnaStore = base.cr.playGame.dnaStore
         self.randomGenerator = random.Random()
         self.randomGenerator.seed(self.zoneId)
-        interior = self.randomDNAItem('TI_room', self.dnaStore.findNode)
+        clothesShop = MBInteriors.isClothesShop(self.zoneId)
+        if clothesShop:
+            interior = self.dnaStore.findNode('TI_room')
+        else:
+            interior = self.randomDNAItem('TI_room', self.dnaStore.findNode)
         self.interior = interior.copyTo(render)
         hoodId = ZoneUtil.getCanonicalHoodId(self.zoneId)
         self.colors = ToonInteriorColors.colors[hoodId]
         self.replaceRandomInModel(self.interior)
+        if clothesShop:
+            MBInteriors.dressClothesShop(self.interior)
         doorModelName = 'door_double_round_ul'
         if doorModelName[-1:] == 'r':
             doorModelName = doorModelName[:-1] + 'l'
