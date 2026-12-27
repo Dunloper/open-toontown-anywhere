@@ -357,7 +357,7 @@ class DistributedPet(DistributedSmoothNode.DistributedSmoothNode, Pet.Pet, PetBa
         showWake, wakeWaterHeight = ZoneUtil.getWakeInfo()
         self.inWater = 0
         if showWake:
-            if self.getZ() <= wakeWaterHeight:
+            if self.getZ() <= wakeWaterHeight and ZoneUtil.isOverWater(self.getPos(render)):
                 self.setZ(wakeWaterHeight - PetConstants.SubmergeDistance)
                 self.inWater = 1
         return Task.cont
