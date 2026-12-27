@@ -161,6 +161,8 @@ class ToonPresenceUD(DistributedObjectGlobalUD, ToonGroupsUDMixin):
         if not fromAvId or not toAvId or fromAvId == toAvId:
             return
         wasFriend = toAvId in self.online.get(fromAvId, ())
+        if not wasFriend:
+            return
         self.trueFriends.get(fromAvId, set()).discard(toAvId)
         self.trueFriends.get(toAvId, set()).discard(fromAvId)
         if fromAvId in self.online:
@@ -176,7 +178,7 @@ class ToonPresenceUD(DistributedObjectGlobalUD, ToonGroupsUDMixin):
             self.pendingRemovals.setdefault(toAvId, set()).add(fromAvId)
             self.__sendRemoveFriendToAI(toAvId, fromAvId)
             self.sendUpdateToAvatarId(toAvId, 'friendRemoved', [fromAvId])
-        elif wasFriend:
+        else:
             self.__removeFriendFromOfflineDb(toAvId, fromAvId, attempt=1)
 
     def __removeFriendFromOfflineDb(self, toAvId, fromAvId, attempt=1):
