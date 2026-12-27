@@ -213,6 +213,11 @@ class ToontownAIRepository(ToontownInternalRepository):
         # Create our Cog suit manager...
         self.cogSuitMgr = CogSuitManagerAI(self)
 
+    def __handleRemoveFriendFromPresence(self, toAvId, fromAvId):
+        toon = self.doId2do.get(toAvId)
+        if toon is not None and hasattr(toon, 'removeFriendFromServer'):
+            toon.removeFriendFromServer(fromAvId)
+
     def __refreshPresence(self, task):
         """Every minute tell the presence service who is in this district, so its list cannot drift from the truth."""
         try:
@@ -226,6 +231,7 @@ class ToontownAIRepository(ToontownInternalRepository):
 
     def createGlobals(self):
         self.toonPresence = self.generateGlobalObject(OTP_DO_ID_TOON_PRESENCE, 'ToonPresence')
+        self.netMessenger.accept('toonPresenceRemoveFriend', self, self.__handleRemoveFriendFromPresence)
         # the Codes tab of the Options page (every district listens; the one the toon is in answers)
         self.codeRedemptionMgr = self.generateGlobalObject(OTP_DO_ID_TOONTOWN_CODE_REDEMPTION_MANAGER, 'TTCodeRedemptionMgr')
         # gifts for friends playing in another district (the district the friend is in answers)

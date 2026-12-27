@@ -731,6 +731,10 @@ class DistributedToonAI(DistributedPlayerAI.DistributedPlayerAI, DistributedSmoo
         """This toon's own player ended a friendship (or the friend did and its phone is passing it on)."""
         if self.air.getAvatarIdFromSender() != self.doId:
             return
+        self.removeFriendFromServer(friendId)
+
+    def removeFriendFromServer(self, friendId):
+        """Drop friendId from this toon's authoritative friends list and persist it."""
         newList = [pair for pair in self.friendsList if pair[0] != friendId]
         if len(newList) != len(self.friendsList):
             self.friendsList = newList
