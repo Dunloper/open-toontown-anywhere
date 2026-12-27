@@ -1,0 +1,357 @@
+"""The insides of the four shops at Moonbeam Base. Toon HQ and the Gag Shop have rooms of their own; Astro Pets and Space Suits You are the
+game's usual rooms with new wallpaper, floors and props. Everything here is drawn on the client from things it already knows, so there is
+nothing new on the network, and a room that cannot be found simply falls back to the usual one."""
+import math
+
+from direct.interval.IntervalGlobal import LerpHprInterval, Sequence
+from direct.showbase.DirectObject import DirectObject
+from direct.task.Task import Task
+from panda3d.core import NodePath, Point3, SamplerState, TextNode, TextureStage, Vec3
+
+from toontown.battle import SuitBattleGlobals
+from toontown.distributed import ToontownDistrictStats
+from toontown.hood import ZoneUtil
+from toontown.safezone import MBSchedule
+from toontown.toonbase import ToontownGlobals, TTLocalizer
+
+HQRoom = 'phase_8/models/modules/HQ_interior_MB'
+GagShopRoom = 'phase_8/models/modules/gagShop_interior_MB'
+PetShopProps = 'phase_8/models/modules/petshop_props_MB'
+ClothesShopProps = 'phase_8/models/modules/clothesShop_props_MB'
+ClothesShopZone = ToontownGlobals.MoonbeamBase + 504
+Maps = 'phase_8/maps/moonbeam_'
+
+
+def isMoonbeam():
+    hood = getattr(base.cr.playGame, 'hood', None)
+    return hood is not None and ZoneUtil.getCanonicalHoodId(hood.id) == ToontownGlobals.MoonbeamBase
+
+
+def loadRoom(room, usualRoom):
+    """Moonbeam Base's own room when we are there, or else the usual one."""
+    if isMoonbeam():
+        model = loader.loadModel(room, okMissing=True)
+        if model is not None and not model.isEmpty():
+            return model
+    return loader.loadModel(usualRoom)
+
+
+# ----------------------------------------------------------------------------------------------- new clothes for the usual rooms
+def __paper(parts, name, scale=None, plain=False):
+    texture = loader.loadTexture(Maps + name + '.jpg')
+    texture.setWrapU(SamplerState.WMRepeat)
+    texture.setWrapV(SamplerState.WMRepeat)
+    texture.setMinfilter(SamplerState.FTLinearMipmapLinear)
+    for part in parts:
+        part.setTexture(texture, 200)
+        part.setColorScale(1, 1, 1, 1)
+        if plain:
+            part.setColor(1, 1, 1, 1, 200)
+        if scale:
+            part.setTexScale(TextureStage.getDefault(), *scale)
+
+
+def __textured(room, word):
+    return [part for part in room.findAllMatches('**/+GeomNode') if any(word in t.getName() for t in part.findAllTextures())]
+
+
+def dressPetShop(room):
+    """Paw prints on the walls, and the fish tank looks out on the moon."""
+    if not isMoonbeam():
+        return
+    props = loader.loadModel(PetShopProps, okMissing=True)
+    if props is None or props.isEmpty():
+        return
+    __paper(__textured(room, 'Wallpaper'), 'pet_wall')
+    __paper(__textured(room, 'flooring'), 'pet_floor', plain=True)
+    for name in ('PetShopInteriorAquariumWater', 'sand', 'rug', 'PetShopInteriorSeaweed*', 'PetShopInteriorCoral*'):
+        for part in room.findAllMatches('**/' + name):
+            part.hide()
+    top = room.find('**/AquariumTop')
+    if not top.isEmpty():
+        top.hide()                          # nothing but sky up there
+    ceiling = room.find('**/polySurface12')
+    if not ceiling.isEmpty():
+        ceiling.setTextureOff(300)
+        ceiling.setColor(0.36, 0.34, 0.72, 1, 300)
+    window = room.find('**/polySurface11')
+    if not window.isEmpty() and window.node().isGeomNode() and window.node().getNumGeoms() > 1:
+        window.node().removeGeom(1)         # the murky glass
+    props.reparentTo(room)
+
+
+def isClothesShop(zoneId):
+    return ZoneUtil.getCanonicalZoneId(zoneId) == ClothesShopZone
+
+
+def dressClothesShop(room):
+    """Buttons on the walls, a button for a rug, and space suits on stands."""
+    props = loader.loadModel(ClothesShopProps, okMissing=True)
+    if props is None or props.isEmpty():
+        return
+    for part in room.findAllMatches('**/random_*'):
+        name = part.getName()
+        if name.endswith('TI_wallpaper') or name.endswith('TI_wallpaper_border'):
+            __paper([part], 'suit_wall', (0.5, 0.5))
+        elif name.endswith('TI_wainscotting'):
+            __paper([part], 'suit_panel', (2, 1))
+        elif name.endswith('TI_floor'):
+            __paper([part], 'suit_floor')
+        elif name.endswith('TI_couch'):
+            __paper([part], 'fabric')
+        elif any(word in name for word in ('coatrack', 'umbrella', 'lamp_tall', 'bookcase', 'ending_table', 'chair', 'rug', 'couch_1person')):
+            part.hide()
+    for part in room.findAllMatches('**/doors_and_windows'):
+        part.hide()
+    ceiling = room.find('**/ceiling')
+    if not ceiling.isEmpty():
+        ceiling.setColorScale(0.55, 0.5, 1, 1)
+    props.reparentTo(room)
+
+
+# ----------------------------------------------------------------------------------------------- things that move, and things that tell the time
+class MBRoom(DirectObject):
+    """Looks after a room while a toon is in it."""
+
+    def __init__(self, room):
+        self.room = room
+        self.taskName = 'mb-room-%d' % id(self)
+        self.intervals = []
+
+    def start(self):
+        for interval in self.intervals:
+            interval.loop()
+        taskMgr.add(self._update, self.taskName)
+
+    def destroy(self):
+        self.ignoreAll()
+        taskMgr.remove(self.taskName)
+        for interval in self.intervals:
+            interval.finish()
+        self.intervals = []
+        self.room = None
+
+    def _update(self, task):
+        return Task.cont
+
+
+class MBGagShop(MBRoom):
+    """The test window behind the clerks: every so often the cannon throws a pie at the volunteer, who does not seem to mind."""
+    Period = 11.0
+    Flight = 0.55
+    Splat = 4.5
+
+    def __init__(self, room):
+        MBRoom.__init__(self, room)
+        self.cannon = room.find('**/mb_cannon')
+        self.pie = room.find('**/mb_flypie')
+        self.buddy = room.find('**/mb_buddy')
+        self.splat = room.find('**/mb_splat')
+        self.ok = not (self.cannon.isEmpty() or self.pie.isEmpty() or self.buddy.isEmpty() or self.splat.isEmpty())
+        if self.ok:
+            self.cannonPos = self.cannon.getPos()
+            self.piePos = self.pie.getPos()
+            self.pieEnd = self.buddy.getPos() + Vec3(-1.6, -0.6, 8.2)
+            self.pie.hide()
+            self.splat.hide()
+        weight = room.find('**/mb_hangweight')
+        if not weight.isEmpty():
+            a, b = Vec3(0, 0, -5), Vec3(0, 0, 5)
+            self.intervals.append(Sequence(LerpHprInterval(weight, 2.4, b, a, blendType='easeInOut'), LerpHprInterval(weight, 2.4, a, b, blendType='easeInOut')))
+
+    def _update(self, task):
+        if not self.ok:
+            return Task.cont
+        t = MBSchedule.now() % self.Period
+        # the barrel kicks back as it fires
+        kick = math.exp(-t * 5.0) if t < 1.5 else 0.0
+        self.cannon.setPos(self.cannonPos + Vec3(-0.9 * kick, 0, -0.35 * kick))
+        if t < self.Flight:
+            u = t / self.Flight
+            pos = self.piePos + (self.pieEnd - self.piePos) * u
+            pos.setZ(pos.getZ() + 5.0 * u * (1.0 - u))
+            self.pie.setPos(pos)
+            self.pie.setR(200 * u)
+            self.pie.show()
+        else:
+            self.pie.hide()
+        since = t - self.Flight
+        if since >= 0:
+            wobble = 17.0 * math.exp(-since * 0.85) * math.sin(since * 6.6)
+        else:
+            wobble = 0.0
+        self.buddy.setR(wobble + 1.6 * math.sin(MBSchedule.now() * 1.3))
+        if 0 <= since < self.Splat:
+            self.splat.show()
+            self.splat.setZ(-1.1 * max(0.0, since - 2.5) ** 2 / 4.0)       # it slides off
+        else:
+            self.splat.hide()
+        return Task.cont
+
+
+class MBHQ(MBRoom):
+    """Mission control: the sky and our own rocket through the glass, the little moon going round the town, and the live boards."""
+    Rows = 3
+    PageTime = 6.0
+    AskAgain = 30.0
+
+    def __init__(self, room):
+        MBRoom.__init__(self, room)
+        self.lastSecond = None
+        self.sky = self.rocket = None
+        self.outside = NodePath('mb_outside')
+        self.outside.reparentTo(room)
+        sky = loader.loadModel('phase_8/models/props/MB_sky', okMissing=True)
+        if sky is not None and not sky.isEmpty():
+            self.sky = sky
+            sky.reparentTo(self.outside)
+            sky.setBin('background', 100)
+            sky.setDepthWrite(0)
+            sky.setDepthTest(0)
+            sky.setH(-52)
+        self.__loadRocket()
+
+        self.moon = room.find('**/mb_holo_moon')
+        self.town = room.find('**/mb_holo')
+        self.countdown = self.__text('text_countdown', 0, 0, 1.75, (1, 0.89, 0.48, 1))
+        self.rocketText = self.__text('text_launch', 1.76, 0.76, 0.42, (0.49, 0.94, 0.63, 1))
+        self.liftText = self.__text('text_launch', 1.76, -1.04, 0.42, (0.61, 0.89, 1, 1))
+        self.rows = []
+        for i in range(self.Rows):
+            z = 1.62 - i * 2.31
+            self.rows.append((self.__text('text_forecast', -0.95, z + 0.38, 0.62, (1, 1, 1, 1)),
+                              self.__text('text_forecast', -0.95, z - 0.55, 0.80, (1, 0.5, 0.5, 1)),
+                              self.__text('text_forecast', 4.35, z - 0.25, 1.0, (1, 0.89, 0.48, 1))))
+
+    def __text(self, place, x, z, scale, color):
+        text = TextNode(place)
+        text.setFont(ToontownGlobals.getSignFont())
+        text.setAlign(TextNode.ACenter)
+        text.setTextColor(*color)
+        spot = self.room.find('**/' + place)
+        if not spot.isEmpty():
+            node = spot.attachNewNode(text)
+            node.setPos(x, -0.06, z)
+            node.setScale(scale)
+            node.setLightOff(1)
+            if place == 'text_countdown':
+                node.setZ(-0.55)
+        return text
+
+    def __loadRocket(self):
+        """The playground is only put away while we are indoors, so the rocket can be borrowed from it."""
+        geom = getattr(getattr(getattr(base.cr.playGame, 'hood', None), 'loader', None), 'geom', None)
+        if geom is None or geom.isEmpty():
+            return
+        rocket = geom.find('**/mb_rocket')
+        if rocket.isEmpty():
+            return
+        self.rocket = rocket.copyTo(self.outside)
+        for name in ('mb_pilot', 'mb_zs'):
+            for part in self.rocket.findAllMatches('**/' + name):
+                part.removeNode()
+        self.flame = self.rocket.find('**/mb_flame')
+        if not self.flame.isEmpty():
+            self.flame.hide()
+        self.rocket.show()
+        self.rocket.setPosHprScale(-47, 56, 3, 205, 0, 0, 1.12, 1.12, 1.12)
+
+    def start(self):
+        MBRoom.start(self)
+        ToontownDistrictStats.refresh('shardInfoUpdated')
+        taskMgr.doMethodLater(self.AskAgain, self.__askAgain, self.taskName + '-ask')
+
+    def destroy(self):
+        taskMgr.remove(self.taskName + '-ask')
+        self.outside.removeNode()
+        MBRoom.destroy(self)
+
+    def __askAgain(self, task):
+        ToontownDistrictStats.refresh('shardInfoUpdated')
+        return Task.again
+
+    def _update(self, task):
+        t = MBSchedule.now()
+        if self.sky:
+            self.sky.setPos(base.camera.getPos(self.outside))
+        if not self.moon.isEmpty():
+            self.moon.setH(t * 14.0 % 360)
+        if self.rocket:
+            phase, u, height = MBSchedule.rocketState(t)
+            self.rocket.setZ(3 + height * 1.12)
+            if phase == 'away':
+                self.rocket.hide()
+            else:
+                self.rocket.show()
+            if not self.flame.isEmpty():
+                if phase in ('rise', 'land'):
+                    self.flame.show()
+                    self.flame.setSz(1.0 + 0.15 * math.sin(t * 40.0))
+                else:
+                    self.flame.hide()
+        second = int(t)
+        if second != self.lastSecond:
+            self.lastSecond = second
+            self.__updateLaunch(t)
+            self.__updateForecast(t)
+        return Task.cont
+
+    @staticmethod
+    def clock(seconds):
+        seconds = max(0, int(seconds))
+        return '%02d:%02d' % (seconds // 60, seconds % 60)
+
+    def __updateLaunch(self, t):
+        phase = MBSchedule.rocketState(t)[0]
+        left = MBSchedule.LaunchPeriod - t % MBSchedule.LaunchPeriod
+        self.countdown.setText(self.clock(math.ceil(left)))
+        words = {'rise': TTLocalizer.MBBoardLiftOff, 'away': TTLocalizer.MBBoardAway, 'land': TTLocalizer.MBBoardLanding}
+        self.rocketText.setText(words.get(phase) or TTLocalizer.MBBoardLaunch % self.clock(math.ceil(left)))
+        rising = MBSchedule.liftHeight(t + 0.5) - MBSchedule.liftHeight(t)
+        if rising > 0.05:
+            self.liftText.setText(TTLocalizer.MBBoardUp)
+        elif rising < -0.05:
+            self.liftText.setText(TTLocalizer.MBBoardDown)
+        else:
+            self.liftText.setText(TTLocalizer.MBBoardWaiting)
+
+    def forecast(self):
+        """(district, Cogs or '', seconds left) for every district: ours first, then the ones with Cogs in them, then by name."""
+        out = []
+        now = globalClock.getRealTime()
+        for district in list(base.cr.activeDistrictMap.values()):
+            if not getattr(district, 'available', 1):
+                continue
+            cog = getattr(district, 'invasionCog', '')
+            cogs = ''
+            if cog and cog in SuitBattleGlobals.SuitAttributes:
+                cogs = TTLocalizer.SkeletonP if getattr(district, 'invasionSkeleton', 0) else SuitBattleGlobals.SuitAttributes[cog]['pluralname']
+            ends = getattr(district, 'invasionEndsAt', 0)
+            left = ends - now if ends else 0
+            if cogs and ends and left <= 0:
+                cogs = ''
+            here = district.doId == getattr(base.localAvatar, 'defaultShard', None)
+            out.append((not here, not cogs, district.name, cogs, left))
+        out.sort(key=lambda d: d[:3])
+        return [d[2:] for d in out]
+
+    def __updateForecast(self, t):
+        districts = self.forecast()
+        pages = max(1, (len(districts) + self.Rows - 1) // self.Rows)
+        first = int(t / self.PageTime) % pages * self.Rows
+        for i, (name, cogs, timer) in enumerate(self.rows):
+            if first + i >= len(districts):
+                name.setText('')
+                cogs.setText('')
+                timer.setText('')
+                continue
+            district, invaders, left = districts[first + i]
+            name.setText(district)
+            if invaders:
+                cogs.setText(invaders)
+                cogs.setTextColor(1, 0.5, 0.5, 1)
+                timer.setText(self.clock(left) if left > 0 else '')
+            else:
+                cogs.setText(TTLocalizer.MBBoardClear)
+                cogs.setTextColor(0.49, 0.94, 0.63, 1)
+                timer.setText('')

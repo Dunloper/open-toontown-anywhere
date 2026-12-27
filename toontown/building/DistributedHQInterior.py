@@ -5,6 +5,7 @@ from direct.directnotify.DirectNotifyGlobal import directNotify
 from direct.distributed.DistributedObject import DistributedObject
 from direct.task.TaskManagerGlobal import taskMgr
 
+from toontown.building import MBInteriors
 from toontown.building import ToonInteriorColors
 from toontown.toonbase import ToontownGlobals
 from toontown.toonbase import TTLocalizer
@@ -24,11 +25,12 @@ class DistributedHQInterior(DistributedObject):
         self.leaderNames = []
         self.leaderScores = []
         self.numLeaders = 10
+        self.moonRoom = None
         self.tutorial = 0
 
     def generate(self):
         DistributedObject.generate(self)
-        self.interior = base.loader.loadModel('phase_3.5/models/modules/HQ_interior')
+        self.interior = MBInteriors.loadRoom(MBInteriors.HQRoom, 'phase_3.5/models/modules/HQ_interior')
         self.interior.reparentTo(base.render)
         self.interior.find('**/cream').hide()
         self.interior.find('**/crashed_piano').hide()
@@ -40,6 +42,9 @@ class DistributedHQInterior(DistributedObject):
         self.interior.flattenMedium()
         emptyBoard = self.interior.find('**/empty_board')
         self.leaderBoard.reparentTo(emptyBoard.getChild(0))
+        if not self.interior.find('**/mb_holo').isEmpty():
+            self.moonRoom = MBInteriors.MBHQ(self.interior)
+            self.moonRoom.start()
 
     def setTutorial(self, flag):
         if self.tutorial == flag:
@@ -172,6 +177,9 @@ class DistributedHQInterior(DistributedObject):
         del self.randomGenerator
 
     def disable(self):
+        if self.moonRoom:
+            self.moonRoom.destroy()
+            self.moonRoom = None
         self.leaderBoard.removeNode()
         del self.leaderBoard
         self.interior.removeNode()

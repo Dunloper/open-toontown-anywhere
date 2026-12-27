@@ -6,7 +6,7 @@ import random
 from direct.distributed import DistributedObject
 from direct.directnotify import DirectNotifyGlobal
 from direct.actor import Actor
-from . import ToonInteriorColors
+from . import MBInteriors, ToonInteriorColors
 from toontown.hood import ZoneUtil
 
 class DistributedPetshopInterior(DistributedObject.DistributedObject):
@@ -96,6 +96,7 @@ class DistributedPetshopInterior(DistributedObject.DistributedObject):
         del self.colors
         del self.dnaStore
         del self.randomGenerator
+        MBInteriors.dressPetShop(self.interior)
         self.interior.flattenMedium()
 
     def disable(self):
