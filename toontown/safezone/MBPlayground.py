@@ -1,15 +1,26 @@
-from direct.interval.IntervalGlobal import LerpHprInterval, Sequence
+from direct.interval.IntervalGlobal import LerpHprInterval, LerpPosHprInterval, Sequence
 from panda3d.core import Vec3
-from . import MBAttractions, Playground
+from . import MBAttractions, MBPilot, Playground
 
 class MBPlayground(Playground.Playground):
-    """The Moonbeam Base playground. The Gag Shop saucer turns with its pilot looking about, the Toon HQ telescope sweeps the sky and
-    the flag waves; everything that has to match for all players is in MBAttractions."""
+    """The Moonbeam Base playground. The Gag Shop saucer turns with its pilot looking about, the Toon HQ telescope sweeps the sky,
+    the flag waves, the floating weight strains at its rope and the pilot snores; everything that has to match for all players is in MBAttractions."""
+
+    DuckZ = -0.9                # the pond's surface
+    DuckH = -110                # facing the docks
 
     def __init__(self, loader, parentFSM, doneEvent):
         Playground.Playground.__init__(self, loader, parentFSM, doneEvent)
         self.movingParts = []
         self.attractions = None
+        self.pilot = None
+
+    def load(self):
+        Playground.Playground.load(self)
+        seat = self.loader.geom.find('**/mb_pilot')
+        # only the newer rocket has a cockpit with a chair in it
+        if not seat.isEmpty() and not self.loader.geom.find('**/cl_rocket').isEmpty():
+            self.pilot = MBPilot.MBPilot(seat)
 
     def enter(self, requestStatus):
         self.startMovingParts()
@@ -21,6 +32,9 @@ class MBPlayground(Playground.Playground):
 
     def unload(self):
         self.stopMovingParts()
+        if self.pilot:
+            self.pilot.destroy()
+            self.pilot = None
         Playground.Playground.unload(self)
 
     def exitStopped(self):
@@ -44,8 +58,21 @@ class MBPlayground(Playground.Playground):
         saucer = geom.find('**/mb_saucer')
         if not saucer.isEmpty():
             self.movingParts.append(LerpHprInterval(saucer, 36.0, Vec3(360, 0, 0), Vec3(0, 0, 0)))
+        weight = geom.find('**/mb_weight')
+        if not weight.isEmpty():
+            a, b = Vec3(0, -1.5, -3), Vec3(0, 2, 3.5)
+            self.movingParts.append(Sequence(LerpHprInterval(weight, 3.2, b, a, blendType='easeInOut'), LerpHprInterval(weight, 3.2, a, b, blendType='easeInOut')))
+        duck = geom.find('**/mb_duck')
+        if not duck.isEmpty():
+            pos = duck.getPos()
+            pos.setZ(self.DuckZ)
+            low, high = pos - Vec3(0, 0, 0.09), pos + Vec3(0, 0, 0.09)
+            a, b = Vec3(self.DuckH - 14, 2, -3), Vec3(self.DuckH + 14, -2, 3)
+            self.movingParts.append(Sequence(LerpPosHprInterval(duck, 2.4, high, b, low, a, blendType='easeInOut'), LerpPosHprInterval(duck, 2.4, low, a, high, b, blendType='easeInOut')))
         for interval in self.movingParts:
             interval.loop()
+        if self.pilot:
+            self.pilot.start()
 
     def stopMovingParts(self):
         if self.attractions:
@@ -54,3 +81,5 @@ class MBPlayground(Playground.Playground):
         for interval in self.movingParts:
             interval.finish()
         self.movingParts = []
+        if self.pilot:
+            self.pilot.stop()
