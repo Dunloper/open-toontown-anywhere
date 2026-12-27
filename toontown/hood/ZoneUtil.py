@@ -240,3 +240,17 @@ def getWakeInfo(hoodId = None, zoneId = None):
         pass
 
     return (showWake, wakeWaterHeight)
+
+
+def isOverWater(pos, hoodId = None):
+    """Whether a spot (in render's space) is over water, for playgrounds where some of the low ground is dry. Moonbeam Base has dry
+    craters that are deeper than its pond's surface."""
+    if hoodId is None:
+        try:
+            hoodId = base.cr.playGame.getPlaceId()
+        except AttributeError:
+            return True
+    if hoodId == MoonbeamBase:
+        x, y, radius = MBPondCircle
+        return (pos[0] - x) ** 2 + (pos[1] - y) ** 2 < radius ** 2
+    return True

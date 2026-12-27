@@ -829,6 +829,8 @@ CashbotBossKnockoutDamage = 15
 TTWakeWaterHeight = -4.79
 DDWakeWaterHeight = 1.669
 MBWakeWaterHeight = -0.87
+# The pond at Moonbeam Base: x, y and radius. Its craters are dry.
+MBPondCircle = (48, -34, 19.5)
 EstateWakeWaterHeight = -.3
 OZWakeWaterHeight = -0.5
 WakeRunDelta = 0.1

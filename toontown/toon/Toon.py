@@ -1480,7 +1480,7 @@ class Toon(Avatar.Avatar, ToonHead):
                 else:
                     self.suit.setPlayRate(rate, anim)
             showWake, wakeWaterHeight = ZoneUtil.getWakeInfo()
-            if showWake and self.getZ(render) < wakeWaterHeight and abs(forwardSpeed) > ToontownGlobals.WalkCutOff:
+            if showWake and self.getZ(render) < wakeWaterHeight and abs(forwardSpeed) > ToontownGlobals.WalkCutOff and ZoneUtil.isOverWater(self.getPos(render)):
                 currT = globalClock.getFrameTime()
                 deltaT = currT - self.lastWakeTime
                 if action == OTPGlobals.RUN_INDEX and deltaT > ToontownGlobals.WakeRunDelta or deltaT > ToontownGlobals.WakeWalkDelta:
