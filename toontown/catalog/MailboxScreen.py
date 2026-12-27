@@ -1,3 +1,4 @@
+import traceback
 from direct.directnotify.DirectNotifyGlobal import *
 from direct.gui.DirectGui import *
 from direct.showbase import DirectObject, PythonUtil
@@ -352,7 +353,7 @@ class MailboxScreen(DirectObject.DirectObject):
                 try:
                     item.cleanupPicture()
                 except Exception:
-                    self.notify.warning('cleanupPicture failed for %r' % (item,), exc_info=True)
+                    self.notify.warning('cleanupPicture failed for %r: %s' % (item, traceback.format_exc()))
         return
 
     def checkFamily(self, doId):

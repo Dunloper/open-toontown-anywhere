@@ -764,8 +764,7 @@ class DistributedToonAI(DistributedPlayerAI.DistributedPlayerAI, DistributedSmoo
         self.notify.debug('setting friends list to %s' % self.friendsList)
         self.friendsList = friendsList
         if friendsList:
-            lastEntry = friendsList[-1]
-            friendId = lastEntry[0] if isinstance(lastEntry, (tuple, list)) else lastEntry
+            friendId = friendsList[-1]
             otherAv = self.air.doId2do.get(friendId)
             self.air.questManager.toonMadeFriend(self, otherAv)
 

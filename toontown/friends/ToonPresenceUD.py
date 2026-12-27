@@ -162,6 +162,7 @@ class ToonPresenceUD(DistributedObjectGlobalUD, ToonGroupsUDMixin):
         if toAvId in self.district:
             if toAvId in self.online:
                 self.online[toAvId].discard(fromAvId)
+            self.pendingRemovals.setdefault(toAvId, set()).add(fromAvId)
             self.__sendRemoveFriendToAI(toAvId, fromAvId)
             self.sendUpdateToAvatarId(toAvId, 'friendRemoved', [fromAvId])
         elif toAvId in self.online:
@@ -185,7 +186,14 @@ class ToonPresenceUD(DistributedObjectGlobalUD, ToonGroupsUDMixin):
         self.__updateOfflineRemoveDb(toAvId, fromAvId, attempt)
 
     def __updateOfflineRemoveDb(self, toAvId, fromAvId, attempt=1):
-        dclass = self.air.dclassesByName['DistributedToonUD']
+        try:
+            dclass = self.air.dclassesByName['DistributedToonUD']
+            if dclass is None:
+                self.notify.warning('could not remove friend %s from offline toon %s: DistributedToonUD missing' % (fromAvId, toAvId))
+                return
+        except Exception:
+            self.notify.warning('could not look up DistributedToonUD for %s: %s' % (toAvId, traceback.format_exc()))
+            return
 
         def got(dc, fields):
             try:
