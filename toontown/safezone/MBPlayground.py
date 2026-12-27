@@ -4,7 +4,8 @@ from . import MBAttractions, MBPilot, Playground
 
 class MBPlayground(Playground.Playground):
     """The Moonbeam Base playground. The Gag Shop saucer turns with its pilot looking about, the Toon HQ telescope sweeps the sky,
-    the flag waves, the floating weight strains at its rope and the pilot snores; everything that has to match for all players is in MBAttractions."""
+    the flag waves, the floating weight strains at its rope and the pilot snores, the duck and the lily pads
+    bob on the pond; everything that has to match for all players is in MBAttractions."""
 
     DuckZ = -0.9                # the pond's surface
     DuckH = -110                # facing the docks
@@ -14,9 +15,12 @@ class MBPlayground(Playground.Playground):
         self.movingParts = []
         self.attractions = None
         self.pilot = None
+        self.lilies = []
 
     def load(self):
         Playground.Playground.load(self)
+        # where each lily pad rests: they rock about this, each at its own pace
+        self.lilies = [(np, np.getPos(), np.getHpr()) for np in self.loader.geom.findAllMatches('**/mb_lily_*')]
         seat = self.loader.geom.find('**/mb_pilot')
         # only the newer rocket has a cockpit with a chair in it
         if not seat.isEmpty() and not self.loader.geom.find('**/cl_rocket').isEmpty():
@@ -32,6 +36,7 @@ class MBPlayground(Playground.Playground):
 
     def unload(self):
         self.stopMovingParts()
+        self.lilies = []
         if self.pilot:
             self.pilot.destroy()
             self.pilot = None
@@ -69,6 +74,11 @@ class MBPlayground(Playground.Playground):
             low, high = pos - Vec3(0, 0, 0.09), pos + Vec3(0, 0, 0.09)
             a, b = Vec3(self.DuckH - 14, 2, -3), Vec3(self.DuckH + 14, -2, 3)
             self.movingParts.append(Sequence(LerpPosHprInterval(duck, 2.4, high, b, low, a, blendType='easeInOut'), LerpPosHprInterval(duck, 2.4, low, a, high, b, blendType='easeInOut')))
+        for i, (pad, pos, hpr) in enumerate(self.lilies):
+            seconds = 1.9 + 0.23 * i
+            low, high = pos - Vec3(0, 0, 0.02), pos + Vec3(0, 0, 0.035)
+            a, b = hpr + Vec3(-2.5, 1.2, -0.9), hpr + Vec3(2.5, -1.2, 0.9)
+            self.movingParts.append(Sequence(LerpPosHprInterval(pad, seconds, high, b, low, a, blendType='easeInOut'), LerpPosHprInterval(pad, seconds, low, a, high, b, blendType='easeInOut')))
         for interval in self.movingParts:
             interval.loop()
         if self.pilot:
