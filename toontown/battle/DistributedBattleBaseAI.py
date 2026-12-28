@@ -941,7 +941,7 @@ class DistributedBattleBaseAI(DistributedObjectAI.DistributedObjectAI, BattleBas
                 if self.__allPendingActiveToonsResponded():
                     self.notify.debug('removeResponse() - surprise movie done')
                     self.__movieDone()
-            elif currStateName == 'Reward' or currStateName == 'BuildingReward':
+            elif currStateName in ('Reward', 'BuildingReward', 'FactoryReward', 'MintReward', 'StageReward', 'CountryClubReward'):
                 if self.__allActiveToonsResponded():
                     self.notify.debug('removeResponse() - surprise reward done')
                     self.handleRewardDone()
