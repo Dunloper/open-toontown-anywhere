@@ -91,7 +91,7 @@ class DistributedToonInterior(DistributedObject.DistributedObject):
         if streetShop:
             self.interior = streetShop
             self.interior.reparentTo(render)
-            self.moonRoom = MBInteriors.MBStreetShop(self.interior)
+            self.moonRoom = MBInteriors.streetShopRoom(self.zoneId, self.interior)
         else:
             if clothesShop:
                 interior = self.dnaStore.findNode('TI_room')
