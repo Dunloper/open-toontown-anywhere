@@ -14,7 +14,7 @@ from toontown.building.ElevatorConstants import *
 from toontown.suit.SuitDNA import SuitDNA
 from toontown.toonbase.ToontownBattleGlobals import *
 from toontown.hood import ZoneUtil
-from toontown.minigame.MinigameGlobals import SafeZones
+from toontown.minigame.MinigameGlobals import SafeZones, getSafezoneId
 from toontown.toon import NPCToons
 from .DistributedCogdoElevatorIntAI import DistributedCogdoElevatorIntAI
 from toontown.cogdominium import CogdoBarrelRoomConsts
@@ -139,7 +139,7 @@ class DistributedCogdoInteriorAI(DistributedObjectAI.DistributedObjectAI):
             State.State('Off', self.enterOff, self.exitOff, [
                 'WaitForAllToonsInside'])], 'Off', 'Off', onUndefTransition = ClassicFSM.ClassicFSM.ALLOW)
         self.fsm.enterInitialState()
-        safeZone = ZoneUtil.getCanonicalHoodId(self.extZoneId)
+        safeZone = getSafezoneId(self.extZoneId)  # Moonbeam Base counts as Slumber Springs
         difficulty = SafeZones.index(safeZone)
         self.SOSCard = self.chooseSOSCard(difficulty)
 
