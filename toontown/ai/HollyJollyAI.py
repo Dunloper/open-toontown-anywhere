@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import os
 import re
 import tarfile
+import threading
 import time
 
 from direct.directnotify.DirectNotifyGlobal import directNotify
@@ -15,17 +16,22 @@ from toontown.toonbase import GameConfig
 
 notify = directNotify.newCategory('HollyJollyAI')
 # Temporary event-1 backfill for solo Toon Battle races missed before solo counting shipped.
-# TODO: Remove RACE_BACKFILL_EVENT_ID and backfillRaceProgress after event 1 ends (2027-02-01).
+# TODO: Remove RACE_BACKFILL_EVENT_ID, _baselineCache, and backfillRaceProgress after event 1 ends (2027-02-01).
 RACE_BACKFILL_EVENT_ID = 1
-BACKUP_DIR = '/ot/data/backups'
+BACKUP_DIR = os.environ.get('OT_BACKUP_DIR', '/ot/data/backups')
+BASELINE_RETRY_SECONDS = 300.0
 _BACKUP_NAME_RE = re.compile(r'^auto-(\d{8}-\d{4})\.tgz$')
 _TOON_YAML_RE = re.compile(r'(?:^|/)astrondb/(\d+)\.yaml$')
 _HISTORY_LINE_RE = re.compile(r'^\s*setKartingHistory:\s*\(\s*\[([^\]]*)\]\s*\)\s*$')
-_baselineCache = {}
+_baselineLock = threading.Lock()
+_baselineCache = {}    # (directory, eventStart) -> (baseline_dict_or_None, loadedAt)
+_baselineThreads = {}  # (directory, eventStart) -> active daemon Thread
 
 
 def resetBaselineCache():
-    _baselineCache.clear()
+    with _baselineLock:
+        _baselineCache.clear()
+        _baselineThreads.clear()
 
 
 def parseSchedule(config):
@@ -110,6 +116,7 @@ def historicalCompetitiveRaces(toon):
 
 
 def _parseBackupTimestamp(filename):
+    # docker/run.sh runs in python:3.9-slim-bookworm with no TZ set, so backup names are UTC.
     match = _BACKUP_NAME_RE.match(filename)
     if not match:
         return None
@@ -120,16 +127,12 @@ def _parseBackupTimestamp(filename):
         return None
 
 
-def _loadPreEventBaseline(eventStart, backupDir=None):
-    """Load per-Toon competitive race counts from the latest nightly backup at or before eventStart."""
-    directory = BACKUP_DIR if backupDir is None else backupDir
-    cacheKey = (directory, eventStart)
-    if cacheKey in _baselineCache:
-        return _baselineCache[cacheKey]
+def _readPreEventBaseline(eventStart, directory):
+    """Read per-Toon competitive race counts from the latest nightly backup at or before eventStart."""
     try:
         entries = os.listdir(directory)
-    except OSError:
-        _baselineCache[cacheKey] = None
+    except OSError as error:
+        notify.warning(f'Holly Jolly race backfill: backup directory {directory} unavailable: {error}')
         return None
     candidates = []
     for name in entries:
@@ -139,7 +142,7 @@ def _loadPreEventBaseline(eventStart, backupDir=None):
             if os.path.isfile(path):
                 candidates.append((ts, path))
     if not candidates:
-        _baselineCache[cacheKey] = None
+        notify.warning(f'Holly Jolly race backfill: no pre-event backup found in {directory} at or before {eventStart}')
         return None
     _, backupPath = max(candidates, key=lambda item: item[0])
     baseline = {}
@@ -177,11 +180,55 @@ def _loadPreEventBaseline(eventStart, backupDir=None):
                     baseline[avId] = _countCompetitiveRaces(history) if history is not None else 0
     except (OSError, tarfile.TarError, EOFError) as error:
         notify.warning(f'Could not read pre-event backup {backupPath}: {error}')
-        _baselineCache[cacheKey] = None
         return None
-    _baselineCache[cacheKey] = baseline
     notify.info(f'Loaded Holly Jolly race baseline from {os.path.basename(backupPath)} ({len(baseline)} toons)')
     return baseline
+
+
+def _ensureBaselineThread(eventStart, directory, now):
+    """Return (baseline, thread); never blocks on disk or tarball decompression."""
+    cacheKey = (directory, eventStart)
+    with _baselineLock:
+        if cacheKey in _baselineCache:
+            baseline, loadedAt = _baselineCache[cacheKey]
+            if baseline is not None:
+                return baseline, None
+            if now - loadedAt < BASELINE_RETRY_SECONDS:
+                return None, None
+        existing = _baselineThreads.get(cacheKey)
+        if existing is not None:
+            return None, existing
+
+        def _worker():
+            loaded = None
+            try:
+                loaded = _readPreEventBaseline(eventStart, directory)
+            except Exception as error:
+                notify.warning(f'Unexpected error loading Holly Jolly baseline from {directory}: {error}')
+            finally:
+                with _baselineLock:
+                    _baselineCache[cacheKey] = (loaded, time.time())
+                    _baselineThreads.pop(cacheKey, None)
+
+        thread = threading.Thread(target=_worker, name='HollyJollyBaseline', daemon=True)
+        _baselineThreads[cacheKey] = thread
+    thread.start()
+    return None, thread
+
+
+def preloadRaceBaseline(now=None, backupDir=None):
+    """Start loading the pre-event race baseline in a background daemon thread."""
+    try:
+        config = schedule()
+        now = time.time() if now is None else now
+        if not config or config[0] != RACE_BACKFILL_EVENT_ID or not config[1] <= now < config[2]:
+            return None
+        directory = BACKUP_DIR if backupDir is None else backupDir
+        _, thread = _ensureBaselineThread(config[1], directory, now)
+        return thread
+    except Exception as error:
+        notify.warning(f'Failed to schedule Holly Jolly baseline preload: {error}')
+        return None
 
 
 def backfillRaceProgress(toon, now=None, backupDir=None):
@@ -192,7 +239,8 @@ def backfillRaceProgress(toon, now=None, backupDir=None):
         if not config or config[0] != RACE_BACKFILL_EVENT_ID or not config[1] <= now < config[2]:
             return False
         eventId, start = config[0], config[1]
-        baseline = _loadPreEventBaseline(start, backupDir=backupDir)
+        directory = BACKUP_DIR if backupDir is None else backupDir
+        baseline, _ = _ensureBaselineThread(start, directory, now)
         if baseline is None:
             return False
         golf, races, pending, delivered = getProgress(toon, eventId)

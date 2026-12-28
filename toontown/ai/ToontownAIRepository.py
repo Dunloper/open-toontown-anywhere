@@ -8,6 +8,7 @@ from otp.friends.FriendManagerAI import FriendManagerAI
 from otp.distributed.OtpDoGlobals import *
 from toontown.ai.HolidayManagerAI import HolidayManagerAI
 from toontown.ai.HalloweenTreatsAI import HalloweenTreatsAI
+from toontown.ai import HollyJollyAI
 from toontown.ai.NewsManagerAI import NewsManagerAI
 from toontown.ai.WelcomeValleyManagerAI import WelcomeValleyManagerAI
 from toontown.building.DistributedTrophyMgrAI import DistributedTrophyMgrAI
@@ -261,6 +262,7 @@ class ToontownAIRepository(ToontownInternalRepository):
         self.newsManager = NewsManagerAI(self)
         self.newsManager.generateWithRequired(OTP_ZONE_ID_MANAGEMENT)
         self.holidayManager.start()
+        HollyJollyAI.preloadRaceBaseline()
         self.suitInvasionManager.scheduleRandom()
 
         # Generate our Welcome Valley manager...
