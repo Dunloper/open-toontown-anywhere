@@ -1,5 +1,5 @@
-"""The insides of the four shops at Moonbeam Base, and of the shops on Comet Court. Toon HQ and the Gag Shop have rooms of their own; Astro
-Pets and Space Suits You are the game's usual rooms with new wallpaper, floors and props; the street's shops share three layouts, each shop with
+"""The insides of the four shops at Moonbeam Base, and of the shops on its two streets. Toon HQ and the Gag Shop have rooms of their own; Astro
+Pets and Space Suits You are the game's usual rooms with new wallpaper, floors and props; the streets' shops share five layouts, each shop with
 its own colours and one thing on show. Everything here is drawn on the client from things it already knows, so there is
 nothing new on the network, and a room that cannot be found simply falls back to the usual one."""
 import math
@@ -23,32 +23,59 @@ ClothesShopZone = ToontownGlobals.MoonbeamBase + 504
 Maps = 'phase_8/maps/moonbeam_'
 StreetRoom = 'phase_8/models/modules/street_room_%s_MB'
 StreetProps = 'phase_8/models/props/street_props_MB'
-StreetShopZone = ToontownGlobals.MoonbeamBase + 600
+SatelliteProps = 'phase_8/models/props/street_props_SAT'
+StreetShopZone = ToontownGlobals.CometCourt + 500
+SatelliteShopZone = ToontownGlobals.SatelliteStreet + 500
 # how far a shopkeeper steps out from behind the counter, to be seen and talked to: sideways, forward
-StreetShopkeeper = {'a': (4.0, 7.3), 'b': (4.0, 7.3), 'c': (-8.8, 2.0)}
+StreetShopkeeper = {'a': (4.0, 7.3), 'b': (4.0, 7.3), 'c': (-8.8, 2.0), 'd': (4.0, 7.0), 'e': (4.0, 7.0)}
 # shop: layout, then the colours of the wallpaper, the panels under it, the floor and the door (the same as outside)
-# a: the counter on a stage; b: stairs up to a balcony; c: a round room with a glass roof
+# a: the counter on a stage; b: stairs up to a balcony; c: a round room with a glass roof; d: a rocket's cabin; e: a pool of stars with a bridge over it
 StreetShops = {
     1: ('a', (0.68, 0.93, 0.74), (1.0, 0.72, 0.45), (1.0, 0.95, 0.85), (0.36, 0.85, 0.55)),
-    2: ('b', (1.0, 0.78, 0.62), (0.95, 0.45, 0.42), (1.0, 0.92, 0.80), (1.00, 0.42, 0.38)),
+    2: ('d', (1.0, 0.78, 0.62), (0.95, 0.45, 0.42), (1.0, 0.92, 0.80), (1.00, 0.42, 0.38)),
     3: ('c', (0.80, 0.72, 1.0), (0.45, 0.78, 0.90), (0.92, 0.90, 1.0), (0.72, 0.55, 1.00)),
-    4: ('a', (0.70, 0.84, 1.0), (1.0, 0.80, 0.50), (0.94, 0.96, 1.0), (0.45, 0.68, 1.00)),
-    5: ('b', (0.78, 0.68, 1.0), (1.0, 0.76, 0.38), (0.94, 0.90, 1.0), (0.71, 0.55, 1.00)),
-    6: ('c', (0.66, 0.92, 1.0), (1.0, 0.66, 0.82), (0.88, 0.96, 1.0), (0.37, 0.78, 0.94)),
-    7: ('a', (1.0, 0.80, 0.58), (0.46, 0.68, 0.98), (1.0, 0.94, 0.86), (1.00, 0.60, 0.35)),
+    4: ('b', (0.70, 0.84, 1.0), (1.0, 0.80, 0.50), (0.94, 0.96, 1.0), (0.45, 0.68, 1.00)),
+    5: ('e', (0.78, 0.68, 1.0), (1.0, 0.76, 0.38), (0.94, 0.90, 1.0), (0.71, 0.55, 1.00)),
+    6: ('a', (0.66, 0.92, 1.0), (1.0, 0.66, 0.82), (0.88, 0.96, 1.0), (0.37, 0.78, 0.94)),
+    7: ('d', (1.0, 0.80, 0.58), (0.46, 0.68, 0.98), (1.0, 0.94, 0.86), (1.00, 0.60, 0.35)),
     8: ('b', (1.0, 0.74, 0.86), (0.58, 0.90, 0.78), (1.0, 0.92, 0.96), (1.00, 0.56, 0.75)),
     9: ('c', (0.70, 0.76, 1.0), (1.0, 0.72, 0.84), (0.92, 0.93, 1.0), (0.48, 0.55, 1.00)),
-    10: ('a', (0.66, 0.92, 0.82), (0.90, 0.52, 0.46), (0.92, 1.0, 0.95), (0.37, 0.85, 0.66)),
-    11: ('b', (1.0, 0.88, 0.56), (0.94, 0.48, 0.44), (1.0, 0.95, 0.86), (1.00, 0.42, 0.38)),
+    10: ('e', (0.66, 0.92, 0.82), (0.90, 0.52, 0.46), (0.92, 1.0, 0.95), (0.37, 0.85, 0.66)),
+    11: ('a', (1.0, 0.88, 0.56), (0.94, 0.48, 0.44), (1.0, 0.95, 0.86), (1.00, 0.42, 0.38)),
     12: ('c', (0.86, 0.72, 1.0), (0.98, 0.70, 0.36), (0.97, 0.91, 1.0), (0.69, 0.49, 1.00)),
-    13: ('a', (0.98, 0.82, 0.70), (0.74, 0.50, 0.38), (1.0, 0.92, 0.84), (0.82, 0.50, 0.35)),
+    13: ('d', (0.98, 0.82, 0.70), (0.74, 0.50, 0.38), (1.0, 0.92, 0.84), (0.82, 0.50, 0.35)),
     14: ('b', (1.0, 0.72, 0.84), (0.52, 0.76, 1.0), (1.0, 0.93, 0.95), (1.00, 0.53, 0.75)),
-    15: ('c', (0.70, 0.86, 1.0), (0.60, 0.50, 0.94), (0.92, 0.95, 1.0), (0.42, 0.63, 1.00)),
+    15: ('e', (0.70, 0.86, 1.0), (0.60, 0.50, 0.94), (0.92, 0.95, 1.0), (0.42, 0.63, 1.00)),
     16: ('a', (1.0, 0.92, 0.60), (0.64, 0.52, 0.96), (0.97, 0.95, 1.0), (0.63, 0.49, 1.00)),
-    17: ('b', (0.68, 0.94, 0.78), (1.0, 0.64, 0.60), (0.93, 1.0, 0.95), (0.37, 0.86, 0.60)),
+    17: ('d', (0.68, 0.94, 0.78), (1.0, 0.64, 0.60), (0.93, 1.0, 0.95), (0.37, 0.86, 0.60)),
     18: ('c', (1.0, 0.74, 0.70), (0.44, 0.68, 0.96), (1.0, 0.94, 0.90), (1.00, 0.42, 0.38)),
-    19: ('a', (0.74, 0.80, 1.0), (1.0, 0.78, 0.36), (0.93, 0.94, 1.0), (0.42, 0.55, 1.00)),
+    19: ('e', (0.74, 0.80, 1.0), (1.0, 0.78, 0.36), (0.93, 0.94, 1.0), (0.42, 0.55, 1.00)),
 }
+
+# the same for Satellite Street
+SatelliteShops = {
+    1: ('a', (1.0, 0.90, 0.60), (1.0, 0.60, 0.40), (1.0, 0.96, 0.86), (1.0, 0.60, 0.35)),
+    2: ('b', (1.0, 0.76, 0.66), (0.98, 0.72, 0.34), (1.0, 0.93, 0.86), (1.0, 0.42, 0.38)),
+    3: ('c', (0.70, 0.90, 1.0), (1.0, 0.62, 0.78), (0.92, 0.97, 1.0), (0.37, 0.72, 0.94)),
+    4: ('d', (0.80, 0.72, 1.0), (0.52, 0.82, 0.72), (0.94, 0.91, 1.0), (0.63, 0.49, 1.0)),
+    5: ('e', (0.62, 0.70, 1.0), (1.0, 0.80, 0.46), (0.88, 0.91, 1.0), (0.45, 0.55, 1.0)),
+    6: ('a', (0.62, 0.58, 0.72), (0.46, 0.42, 0.58), (0.66, 0.62, 0.74), (0.55, 0.52, 0.68)),
+    7: ('b', (0.82, 0.70, 1.0), (1.0, 0.80, 0.44), (0.95, 0.90, 1.0), (0.69, 0.49, 1.0)),
+    8: ('c', (1.0, 0.74, 0.78), (0.74, 0.34, 0.52), (1.0, 0.92, 0.90), (0.92, 0.38, 0.55)),
+    9: ('d', (0.68, 0.88, 1.0), (1.0, 0.52, 0.68), (0.92, 0.96, 1.0), (0.37, 0.72, 0.86)),
+    10: ('e', (0.74, 0.94, 0.72), (0.92, 0.46, 0.40), (0.95, 1.0, 0.92), (0.36, 0.85, 0.55)),
+    11: ('d', (0.62, 0.88, 1.0), (1.0, 0.80, 0.50), (1.0, 0.95, 0.82), (0.42, 0.68, 1.0)),
+    12: ('b', (1.0, 0.80, 0.88), (0.62, 0.80, 1.0), (1.0, 0.95, 0.97), (1.0, 0.53, 0.75)),
+    13: ('a', (0.70, 0.94, 0.80), (0.40, 0.46, 0.70), (0.93, 1.0, 0.95), (0.37, 0.85, 0.66)),
+    14: ('c', (1.0, 0.84, 0.66), (0.48, 0.60, 0.94), (1.0, 0.94, 0.86), (1.0, 0.56, 0.32)),
+    15: ('e', (1.0, 0.76, 0.90), (0.50, 0.76, 1.0), (1.0, 0.93, 0.97), (1.0, 0.50, 0.78)),
+    16: ('b', (0.96, 0.80, 0.66), (0.80, 0.34, 0.30), (1.0, 0.92, 0.84), (0.72, 0.48, 0.34)),
+    17: ('c', (0.72, 0.82, 1.0), (0.56, 0.42, 0.90), (0.93, 0.95, 1.0), (0.45, 0.63, 1.0)),
+    18: ('d', (0.86, 0.74, 1.0), (1.0, 0.78, 0.40), (0.96, 0.92, 1.0), (0.71, 0.52, 1.0)),
+    19: ('e', (0.66, 0.90, 0.92), (0.90, 0.66, 0.42), (0.92, 0.98, 0.98), (0.37, 0.78, 0.80)),
+}
+# the one shop with nobody looking after it
+DeadAir = SatelliteShopZone + 6
 
 
 def isMoonbeam():
@@ -138,18 +165,27 @@ def dressClothesShop(room):
     props.reparentTo(room)
 
 
-# ----------------------------------------------------------------------------------------------- the shops on Comet Court
+# ----------------------------------------------------------------------------------------------- the shops on Comet Court and Satellite Street
+def __streetShop(zoneId):
+    """(shop number, its colours, the things on show) or None if it is not one of ours"""
+    zoneId = ZoneUtil.getCanonicalZoneId(zoneId)
+    for first, shops, props in ((StreetShopZone, StreetShops, StreetProps), (SatelliteShopZone, SatelliteShops, SatelliteProps)):
+        if zoneId - first in shops:
+            return zoneId - first, shops[zoneId - first], props
+    return None
+
+
 def streetShopDoor(zoneId):
-    r, g, b = StreetShops[ZoneUtil.getCanonicalZoneId(zoneId) - StreetShopZone][4]
+    r, g, b = __streetShop(zoneId)[1][4]
     return Vec4(r, g, b, 1)
 
 
 def loadStreetShop(zoneId):
     """The room for one of the street's shops, painted and with its prop and its sign in place, or None to use the usual room."""
-    shop = ZoneUtil.getCanonicalZoneId(zoneId) - StreetShopZone
-    if shop not in StreetShops:
+    found = __streetShop(zoneId)
+    if found is None:
         return None
-    layout, wall, panel, floor, _ = StreetShops[shop]
+    shop, (layout, wall, panel, floor, _), propsModel = found
     room = loader.loadModel(StreetRoom % layout, okMissing=True)
     if room is None or room.isEmpty():
         return None
@@ -160,14 +196,35 @@ def loadStreetShop(zoneId):
     if not keeper.isEmpty():
         side, forward = StreetShopkeeper[layout]
         keeper.setPos(keeper, side, forward, 0)
-    props = loader.loadModel(StreetProps, okMissing=True)
+    props = loader.loadModel(propsModel, okMissing=True)
     if props is not None and not props.isEmpty():
+        extra = props.find('**/extra_%d' % shop)
+        if not extra.isEmpty():
+            extra.reparentTo(room)
         for name, place in (('prop_%d', 'prop_origin'), ('sign_%d', 'shop_sign')):
             part = props.find('**/' + name % shop)
             spot = room.find('**/' + place)
             if not part.isEmpty() and not spot.isEmpty():
                 part.reparentTo(spot)
+        ware = props.find('**/ware_%d' % shop)
+        if not ware.isEmpty():
+            for i, spot in enumerate(room.findAllMatches('**/ware_origin_*')):
+                small = ware.copyTo(spot)
+                small.setH((i * 47) % 50 - 25)
+                spot.flattenStrong()
+    if ZoneUtil.getCanonicalZoneId(zoneId) == DeadAir:
+        for part in room.getChildren():
+            if not part.getName().startswith('npc_origin'):
+                scale = part.getColorScale()
+                part.setColorScale(*[scale[i] * MBDeadAir.Gloom[i] for i in range(4)])
     return room
+
+
+def streetShopRoom(zoneId, room):
+    """What looks after the room."""
+    if ZoneUtil.getCanonicalZoneId(zoneId) == DeadAir:
+        return MBDeadAir(room)
+    return MBStreetShop(room)
 
 
 # ----------------------------------------------------------------------------------------------- things that move, and things that tell the time
@@ -204,6 +261,39 @@ class MBStreetShop(MBRoom):
         prop = room.find('**/prop_origin')
         if not prop.isEmpty():
             self.intervals.append(LerpHprInterval(prop, 40.0, Vec3(360, 0, 0), Vec3(0, 0, 0)))
+
+
+class MBDeadAir(MBRoom):
+    """The lights are down, and the old radio is not quite as dead as it looks."""
+    Gloom = Vec4(0.50, 0.47, 0.62, 1)
+    Hum = 'phase_8/audio/sfx/moonbeam_radio.ogg'
+    Volume = 0.45
+
+    def __init__(self, room):
+        MBRoom.__init__(self, room)
+        self.radio = room.find('**/prop_origin')
+        self.sound = None
+
+    def start(self):
+        MBRoom.start(self)
+        self.sound = base.loader.loadSfx(self.Hum)
+        if self.sound:
+            base.playSfx(self.sound, looping=1, volume=self.Volume)
+
+    def destroy(self):
+        if self.sound:
+            self.sound.stop()
+            self.sound = None
+        MBRoom.destroy(self)
+
+    def _update(self, task):
+        if not self.radio.isEmpty():
+            t = task.time
+            glow = 0.95 + 0.12 * math.sin(t * 1.7) + 0.06 * math.sin(t * 6.1)
+            if t % 9.0 < 0.5:
+                glow *= 0.45 + 0.4 * abs(math.sin(t * 23.0))      # it drops out for a moment
+            self.radio.setColorScale(1.5 * glow, 1.32 * glow, 1.15 * glow, 1)
+        return Task.cont
 
 
 class MBGagShop(MBRoom):
