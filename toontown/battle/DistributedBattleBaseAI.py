@@ -1088,9 +1088,10 @@ class DistributedBattleBaseAI(DistributedObjectAI.DistributedObjectAI, BattleBas
         self.notify.debug('toon: %d done with reward' % toonId)
         if self.__allActiveToonsResponded():
             self.handleRewardDone()
-        else:
-            self.timer.stop()
-            self.timer.startCallback(TIMEOUT_PER_USER, self.serverRewardDone)
+        # Do not shorten the reward timer to TIMEOUT_PER_USER here: a toon
+        # who clicks Skip sends rewardDone early, which would otherwise cut
+        # off every other toon's reward screen after 5 seconds. The full
+        # reward timer set on state entry handles unresponsive clients.
 
     def assignRewards(self):
         if self.rewardHasPlayed == 1:
