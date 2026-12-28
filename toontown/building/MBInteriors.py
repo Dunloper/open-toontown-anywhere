@@ -24,6 +24,8 @@ Maps = 'phase_8/maps/moonbeam_'
 StreetRoom = 'phase_8/models/modules/street_room_%s_MB'
 StreetProps = 'phase_8/models/props/street_props_MB'
 StreetShopZone = ToontownGlobals.MoonbeamBase + 600
+# how far a shopkeeper steps out from behind the counter, to be seen and talked to: sideways, forward
+StreetShopkeeper = {'a': (4.0, 7.3), 'b': (4.0, 7.3), 'c': (-8.8, 2.0)}
 # shop: layout, then the colours of the wallpaper, the panels under it, the floor and the door (the same as outside)
 # a: the counter on a stage; b: stairs up to a balcony; c: a round room with a glass roof
 StreetShops = {
@@ -154,6 +156,10 @@ def loadStreetShop(zoneId):
     for name, color in (('tint_wall', wall), ('tint_panel', panel), ('tint_floor', floor)):
         for part in room.findAllMatches('**/' + name):
             part.setColorScale(color[0], color[1], color[2], 1)
+    keeper = room.find('**/npc_origin_0')
+    if not keeper.isEmpty():
+        side, forward = StreetShopkeeper[layout]
+        keeper.setPos(keeper, side, forward, 0)
     props = loader.loadModel(StreetProps, okMissing=True)
     if props is not None and not props.isEmpty():
         for name, place in (('prop_%d', 'prop_origin'), ('sign_%d', 'shop_sign')):
