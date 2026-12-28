@@ -22,9 +22,11 @@ BACKUP_DIR = os.environ.get('OT_BACKUP_DIR', '/ot/data/backups')
 BASELINE_RETRY_SECONDS = 300.0
 _BACKUP_NAME_RE = re.compile(r'^auto-(\d{8}-\d{4})\.tgz$')
 _TOON_YAML_RE = re.compile(r'(?:^|/)astrondb/(\d+)\.yaml$')
+_INFO_YAML_RE = re.compile(r'(?:^|/)astrondb/info\.yaml$')
+_INFO_NEXT_RE = re.compile(r'^\s*next:\s*(\d+)\s*$')
 _HISTORY_LINE_RE = re.compile(r'^\s*setKartingHistory:\s*\(\s*\[([^\]]*)\]\s*\)\s*$')
 _baselineLock = threading.Lock()
-_baselineCache = {}    # (directory, eventStart) -> (baseline_dict_or_None, loadedAt)
+_baselineCache = {}    # (directory, eventStart) -> ((baseline_dict, nextId)_or_None, loadedAt)
 _baselineThreads = {}  # (directory, eventStart) -> active daemon Thread
 
 
@@ -116,19 +118,25 @@ def historicalCompetitiveRaces(toon):
 
 
 def _parseBackupTimestamp(filename):
-    # docker/run.sh runs in python:3.9-slim-bookworm with no TZ set, so backup names are UTC.
+    # Match the container's local timezone (same TZ used by `date +%Y%m%d-%H%M` in docker/run.sh);
+    # member mtime checks in _readPreEventBaseline also reject any archive written after eventStart.
     match = _BACKUP_NAME_RE.match(filename)
     if not match:
         return None
     try:
-        dt = datetime.strptime(match.group(1), '%Y%m%d-%H%M').replace(tzinfo=timezone.utc)
+        dt = datetime.strptime(match.group(1), '%Y%m%d-%H%M').astimezone(timezone.utc)
         return int(dt.timestamp())
     except (ValueError, OverflowError, OSError):
         return None
 
 
 def _readPreEventBaseline(eventStart, directory):
-    """Read per-Toon competitive race counts from the latest nightly backup at or before eventStart."""
+    """Stream per-Toon competitive race counts from the latest backup written at or before eventStart.
+
+    Returns (baseline, nextId) where baseline maps DistributedToon doId -> competitive race count
+    and nextId is astrondb/info.yaml's `next` value (or None if unavailable). Entries that are
+    missing `class:` or have missing/unparseable `setKartingHistory` are omitted (fail-closed).
+    """
     try:
         entries = os.listdir(directory)
     except OSError as error:
@@ -144,45 +152,83 @@ def _readPreEventBaseline(eventStart, directory):
     if not candidates:
         notify.warning(f'Holly Jolly race backfill: no pre-event backup found in {directory} at or before {eventStart}')
         return None
-    _, backupPath = max(candidates, key=lambda item: item[0])
-    baseline = {}
-    try:
-        with tarfile.open(backupPath, 'r:gz') as tf:
-            for member in tf.getmembers():
-                if not member.isfile():
-                    continue
-                match = _TOON_YAML_RE.search(member.name)
-                if not match:
-                    continue
-                avId = int(match.group(1))
-                stream = tf.extractfile(member)
-                if stream is None:
-                    continue
-                with stream:
-                    text = stream.read().decode('utf-8', errors='replace')
-                isToon = False
-                history = None
-                for line in text.splitlines():
-                    if line.startswith('class:'):
-                        isToon = (line.split(':', 1)[1].strip() == 'DistributedToon')
-                    else:
-                        histMatch = _HISTORY_LINE_RE.match(line)
-                        if histMatch:
-                            raw = histMatch.group(1).strip()
-                            if raw:
-                                try:
-                                    history = [int(part.strip()) for part in raw.split(',')]
-                                except ValueError:
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    for _, backupPath in candidates:
+        baseline = {}
+        nextId = None
+        sawToon = 0
+        unparseableToons = 0
+        hasPostEventWrite = False
+        try:
+            with tarfile.open(backupPath, 'r|gz') as tf:
+                for member in tf:
+                    if not member.isfile():
+                        continue
+                    if _INFO_YAML_RE.search(member.name):
+                        if member.mtime > eventStart:
+                            hasPostEventWrite = True
+                            break
+                        stream = tf.extractfile(member)
+                        if stream is None:
+                            continue
+                        with stream:
+                            text = stream.read().decode('utf-8', errors='replace')
+                        for line in text.splitlines():
+                            nextMatch = _INFO_NEXT_RE.match(line)
+                            if nextMatch:
+                                nextId = int(nextMatch.group(1))
+                                break
+                        continue
+                    match = _TOON_YAML_RE.search(member.name)
+                    if not match:
+                        continue
+                    if member.mtime > eventStart:
+                        hasPostEventWrite = True
+                        break
+                    avId = int(match.group(1))
+                    stream = tf.extractfile(member)
+                    if stream is None:
+                        continue
+                    with stream:
+                        text = stream.read().decode('utf-8', errors='replace')
+                    objClass = None
+                    sawHistoryField = False
+                    history = None
+                    for line in text.splitlines():
+                        if line.startswith('class:'):
+                            objClass = line.split(':', 1)[1].strip()
+                        elif line.lstrip().startswith('setKartingHistory:'):
+                            sawHistoryField = True
+                            histMatch = _HISTORY_LINE_RE.match(line)
+                            if histMatch:
+                                raw = histMatch.group(1).strip()
+                                if raw:
+                                    try:
+                                        history = [int(part.strip()) for part in raw.split(',')]
+                                    except ValueError:
+                                        history = None
+                                else:
                                     history = None
-                            else:
-                                history = []
-                if isToon:
-                    baseline[avId] = _countCompetitiveRaces(history) if history is not None else 0
-    except (OSError, tarfile.TarError, EOFError) as error:
-        notify.warning(f'Could not read pre-event backup {backupPath}: {error}')
-        return None
-    notify.info(f'Loaded Holly Jolly race baseline from {os.path.basename(backupPath)} ({len(baseline)} toons)')
-    return baseline
+                    if objClass == 'DistributedToon':
+                        sawToon += 1
+                        if sawHistoryField and history is not None:
+                            baseline[avId] = _countCompetitiveRaces(history)
+                        else:
+                            unparseableToons += 1
+        except (OSError, tarfile.TarError, EOFError) as error:
+            notify.warning(f'Could not read pre-event backup {backupPath}: {error}')
+            continue
+        if hasPostEventWrite:
+            notify.warning(f'Holly Jolly race backfill: skipping {os.path.basename(backupPath)} (contains files newer than event start)')
+            continue
+        if sawToon > 0 and not baseline:
+            notify.warning(f'Holly Jolly race backfill: all {sawToon} Toon entries in {os.path.basename(backupPath)} were unparseable')
+            return None
+        if unparseableToons:
+            notify.warning(f'Holly Jolly race backfill: skipped {unparseableToons} unparseable Toon entries in {os.path.basename(backupPath)}')
+        notify.info(f'Loaded Holly Jolly race baseline from {os.path.basename(backupPath)} ({len(baseline)} toons, nextId={nextId})')
+        return baseline, nextId
+    return None
 
 
 def _ensureBaselineThread(eventStart, directory, now):
@@ -240,12 +286,18 @@ def backfillRaceProgress(toon, now=None, backupDir=None):
             return False
         eventId, start = config[0], config[1]
         directory = BACKUP_DIR if backupDir is None else backupDir
-        baseline, _ = _ensureBaselineThread(start, directory, now)
-        if baseline is None:
+        result, _ = _ensureBaselineThread(start, directory, now)
+        if result is None:
+            return False
+        baseline, nextId = result
+        if toon.doId in baseline:
+            before = baseline[toon.doId]
+        elif nextId is not None and toon.doId >= nextId:
+            before = 0
+        else:
             return False
         golf, races, pending, delivered = getProgress(toon, eventId)
         current = historicalCompetitiveRaces(toon)
-        before = baseline.get(toon.doId, 0)
         eventRaces = max(0, current - before)
         if eventRaces <= races:
             return False
