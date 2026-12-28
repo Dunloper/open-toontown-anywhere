@@ -371,16 +371,17 @@ class ToontownAIRepository(ToontownInternalRepository):
         self.generateHood(DLHoodDataAI, ToontownGlobals.SlumberSprings)
 
         # Moonbeam Base
+        streets = []
+        for street in (ToontownGlobals.CometCourt, ToontownGlobals.SatelliteStreet):
+            if getModelPath().findFile(self.genDNAFileName(street)).empty():
+                # the street's resources are not on this server yet: open the playground without it
+                self.notify.warning('Street %d is closed: %s was not found' % (street, self.genDNAFileName(street)))
+            else:
+                streets.append(street)
+        ToontownGlobals.HoodHierarchy[ToontownGlobals.MoonbeamBase] = tuple(streets)
         self.zoneTable[ToontownGlobals.MoonbeamBase] = (
-            (ToontownGlobals.MoonbeamBase, 1, 0), (ToontownGlobals.CometCourt, 1, 1)
-        )
-        if getModelPath().findFile(self.genDNAFileName(ToontownGlobals.CometCourt)).empty():
-            # the street's resources are not on this server yet: open the playground without it
-            self.notify.warning('Comet Court is closed: %s was not found' % self.genDNAFileName(ToontownGlobals.CometCourt))
-            ToontownGlobals.HoodHierarchy[ToontownGlobals.MoonbeamBase] = ()
-            self.zoneTable[ToontownGlobals.MoonbeamBase] = (
-                (ToontownGlobals.MoonbeamBase, 1, 0),
-            )
+            (ToontownGlobals.MoonbeamBase, 1, 0),
+        ) + tuple((street, 1, 1) for street in streets)
         if getModelPath().findFile(self.genDNAFileName(ToontownGlobals.MoonbeamBase)).empty():
             # its resources are not on this server yet: leave it closed rather than fail to start the district
             self.notify.warning('Moonbeam Base is closed: %s was not found' % self.genDNAFileName(ToontownGlobals.MoonbeamBase))
