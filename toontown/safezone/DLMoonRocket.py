@@ -1,6 +1,6 @@
 """The teaser for Moonbeam Base on Dreamland's pillow. Stage 1: the rocket has been delivered in pieces, behind barriers and an
 Under Construction sign. Only art the game already has is used: the pieces are cut out of the Moon Base rocket as it loads."""
-from panda3d.core import (CollisionBox, CollisionNode, Geom, GeomNode, GeomTriangles, GeomVertexReader, NodePath, Point3)
+from panda3d.core import (CollisionBox, CollisionNode, CullFaceAttrib, Geom, GeomNode, GeomTriangles, GeomVertexReader, NodePath, Point3)
 from direct.directnotify import DirectNotifyGlobal
 from toontown.toonbase import ToontownGlobals
 
@@ -16,6 +16,9 @@ Pieces = {'body': (-108, 6, 20, 0, 90, True),
           'fin1': (-113, -25, 100, 0, 90, False),
           'fin2': (-113, 29, -40, 0, 90, False)}
 Cones = ((-92, -34), (-87, -30), (-87, 23), (-92, 27))
+# (x, y, height of the ground there): the foot of each flight of stairs beside the pillow, and the landing above it
+StairSigns = ((-43, 55, -16.6), (-43, -55, -16.6), (-101, 61, -9.1), (-101, -61, -9.1))
+StairCones = ((-44, 49, -16.6), (-40, 52, -16.6), (-44, -49, -16.6), (-40, -52, -16.6))
 
 
 def _pieceOf(corners):
@@ -89,15 +92,23 @@ def cutRocket(rocket):
     return made
 
 
-def _stand(parent, path, x, y, heading, scale):
-    """A prop from the game's art with the middle of its footprint at (x, y), standing on the pillow."""
+def _addInside(piece):
+    """The pieces are hollow shells whose faces only show from outside: a darker copy facing the other way gives them an inside."""
+    inside = piece.copyTo(piece)
+    inside.clearTransform()
+    inside.setState(inside.getState().setAttrib(CullFaceAttrib.makeReverse(), 1))
+    inside.setColorScale(0.45, 0.45, 0.58, 1, 1)
+
+
+def _stand(parent, path, x, y, heading, scale, z=PillowZ):
+    """A prop from the game's art with the middle of its footprint at (x, y), standing at height z (the pillow's top)."""
     holder = parent.attachNewNode('dl_moon_prop')
     model = loader.loadModel(path)
     model.reparentTo(holder)
     low, high = model.getTightBounds()
     model.setPos(-(low[0] + high[0]) / 2.0, -(low[1] + high[1]) / 2.0, -low[2])
     holder.setScale(scale)
-    holder.setPosHpr(x, y, PillowZ, heading, 0, 0)
+    holder.setPosHpr(x, y, z, heading, 0, 0)
     return holder
 
 
@@ -122,6 +133,7 @@ def build(geom):
                 wall.addSolid(CollisionBox(Point3(low), Point3(high)))
                 wall.setIntoCollideMask(ToontownGlobals.WallBitmask)
                 scene.attachNewNode(wall)
+            _addInside(piece)
     base_.removeNode()
 
     barriers = _stand(scene, 'phase_4/models/props/construction_sign', -89, -4, 90, 2.3)
@@ -132,4 +144,8 @@ def build(geom):
     _stand(scene, 'phase_6/models/golf/golf_construction_sign', -80, 7, 75, 6.8)
     for x, y in Cones:
         _stand(scene, 'phase_6/models/karting/cone', x, y, 0, 1.7)
+    for x, y, z in StairSigns:
+        _stand(scene, 'phase_6/models/golf/golf_construction_sign', x, y, 90, 3.6, z)
+    for x, y, z in StairCones:
+        _stand(scene, 'phase_6/models/karting/cone', x, y, 0, 1.7, z)
     return scene
