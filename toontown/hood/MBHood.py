@@ -4,7 +4,7 @@ from toontown.town import MBTownLoader
 from toontown.toonbase.ToontownGlobals import *
 
 class MBHood(ToonHood.ToonHood):
-    """Moonbeam Base and its street, Comet Court."""
+    """Moonbeam Base and its streets, Comet Court and Satellite Street."""
 
     def __init__(self, parentFSM, doneEvent, dnaStore, hoodId):
         ToonHood.ToonHood.__init__(self, parentFSM, doneEvent, dnaStore, hoodId)

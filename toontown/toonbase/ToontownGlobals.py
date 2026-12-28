@@ -169,6 +169,7 @@ ElmStreet = 5100
 MapleStreet = 5200
 OakStreet = 5300
 CometCourt = 7100
+SatelliteStreet = 7200
 LullabyLane = 9100
 PajamaPlace = 9200
 ToonHall = 2513
@@ -177,7 +178,7 @@ HoodHierarchy = {ToontownCentral: (SillyStreet, LoopyLane, PunchlinePlace),
  TheBrrrgh: (WalrusWay, SleetStreet, PolarPlace),
  MelodyMeadow: (AltoAvenue, BaritoneBoulevard, TenorTerrace),
  GardenGrove: (ElmStreet, MapleStreet, OakStreet),
- MoonbeamBase: (CometCourt,),
+ MoonbeamBase: (CometCourt, SatelliteStreet),
  SlumberSprings: (LullabyLane, PajamaPlace),
  SpeedwayPark: ()}
 WelcomeValleyToken = 0
