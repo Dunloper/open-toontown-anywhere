@@ -18111,8 +18111,8 @@ def chooseQuestDialog(id, status):
     return
 
 
-def chooseQuestDialogReject():
-    return random.choice(DefaultReject)
+def chooseQuestDialogReject(npcId = None):
+    return random.choice(TTLocalizer.QuestsShopReject.get(npcId, DefaultReject))
 
 
 def chooseQuestDialogTierNotDone():
