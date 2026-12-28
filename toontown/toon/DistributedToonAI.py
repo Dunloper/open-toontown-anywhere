@@ -245,6 +245,7 @@ class DistributedToonAI(DistributedPlayerAI.DistributedPlayerAI, DistributedSmoo
             # Backfill teleport access for Toons who visited before this unlock existed.
             if ToontownGlobals.OutdoorZone in self.getHoodsVisited():
                 self.addTeleportAccess(ToontownGlobals.OutdoorZone)
+            HollyJollyAI.backfillRaceProgress(self, time.time())
             self.holidayIntroAtArrival, _ = HollyJollyAI.activeIntroduction(HollyJollyAI.schedule(), time.time())
             taskMgr.doMethodLater(self.HOLIDAY_INTRO_WATCH_SECONDS, self.__holidayIntroWatch,
                                   self.uniqueName('holiday-intro-watch'))

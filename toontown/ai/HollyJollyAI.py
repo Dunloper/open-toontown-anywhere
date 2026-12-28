@@ -5,11 +5,13 @@ import time
 
 from direct.directnotify.DirectNotifyGlobal import directNotify
 from toontown.ai.HollyJollyGlobals import CARDS, TIERS, ItemState, Window
+from toontown.racing import RaceGlobals
 from toontown.toon import ToonDNA
 from toontown.toonbase import GameConfig
 
 
 notify = directNotify.newCategory('HollyJollyAI')
+RACE_BACKFILL_EVENT_ID = 1
 
 
 def parseSchedule(config):
@@ -67,6 +69,40 @@ def window(now, start, end, deadline):
 
 def getProgress(toon, eventId):
     return toon.holidayEventProgress.get(eventId, (0, 0, (), ()))
+
+
+def historicalCompetitiveRaces(toon):
+    """Qualified competitive races recorded on a Toon's persistent kartingHistory."""
+    getter = getattr(toon, 'getKartingHistory', None)
+    if not callable(getter):
+        return 0
+    history = getter()
+    if not history:
+        return 0
+    total = sum(history[idx] for idx in RaceGlobals.QualsList if idx < len(history))
+    if RaceGlobals.CircuitQuals < len(history):
+        total += history[RaceGlobals.CircuitQuals] * 3
+    return total
+
+
+def backfillRaceProgress(toon, now=None):
+    """Credit existing Toons for competitive races missed before solo Toon Battle counted."""
+    config = schedule()
+    now = time.time() if now is None else now
+    if not config or config[0] != RACE_BACKFILL_EVENT_ID or not config[1] <= now < config[2]:
+        return False
+    eventId = config[0]
+    try:
+        golf, races, pending, delivered = getProgress(toon, eventId)
+        recorded = historicalCompetitiveRaces(toon)
+        if recorded <= races:
+            return False
+        toon.saveHolidayEventProgress(eventId, golf, recorded, pending, delivered)
+        toon.air.writeServerEvent('hollyJollyRaceBackfill', toon.doId, f'{eventId}|{races}|{recorded}')
+        return True
+    except Exception as error:
+        notify.warning(f'Event race backfill failed for Toon {toon.doId}: {error}')
+        return False
 
 
 def recordCompletion(toon, activity, completedAt):
@@ -160,7 +196,9 @@ def sendView(toon):
         toon.sendUpdate('setHolidayEventView', [0, 0, 0, 0, 0, 0, 0, []])
         return
     eventId, start, end, deadline = config
-    state = window(time.time(), start, end, deadline)
+    now = time.time()
+    backfillRaceProgress(toon, now)
+    state = window(now, start, end, deadline)
     golf, races, pending, delivered = getProgress(toon, eventId)
     tiers = []
     for tierId, threshold, cardIds in TIERS:
