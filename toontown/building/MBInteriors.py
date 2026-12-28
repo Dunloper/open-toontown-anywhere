@@ -1,12 +1,13 @@
-"""The insides of the four shops at Moonbeam Base. Toon HQ and the Gag Shop have rooms of their own; Astro Pets and Space Suits You are the
-game's usual rooms with new wallpaper, floors and props. Everything here is drawn on the client from things it already knows, so there is
+"""The insides of the four shops at Moonbeam Base, and of the shops on Comet Court. Toon HQ and the Gag Shop have rooms of their own; Astro
+Pets and Space Suits You are the game's usual rooms with new wallpaper, floors and props; the street's shops share three layouts, each shop with
+its own colours and one thing on show. Everything here is drawn on the client from things it already knows, so there is
 nothing new on the network, and a room that cannot be found simply falls back to the usual one."""
 import math
 
 from direct.interval.IntervalGlobal import LerpHprInterval, Sequence
 from direct.showbase.DirectObject import DirectObject
 from direct.task.Task import Task
-from panda3d.core import NodePath, Point3, SamplerState, TextNode, TextureStage, Vec3
+from panda3d.core import NodePath, Point3, SamplerState, TextNode, TextureStage, Vec3, Vec4
 
 from toontown.battle import SuitBattleGlobals
 from toontown.distributed import ToontownDistrictStats
@@ -20,6 +21,32 @@ PetShopProps = 'phase_8/models/modules/petshop_props_MB'
 ClothesShopProps = 'phase_8/models/modules/clothesShop_props_MB'
 ClothesShopZone = ToontownGlobals.MoonbeamBase + 504
 Maps = 'phase_8/maps/moonbeam_'
+StreetRoom = 'phase_8/models/modules/street_room_%s_MB'
+StreetProps = 'phase_8/models/props/street_props_MB'
+StreetShopZone = ToontownGlobals.MoonbeamBase + 600
+# shop: layout, then the colours of the wallpaper, the panels under it, the floor and the door (the same as outside)
+# a: the counter on a stage; b: stairs up to a balcony; c: a round room with a glass roof
+StreetShops = {
+    1: ('a', (0.68, 0.93, 0.74), (1.0, 0.72, 0.45), (1.0, 0.95, 0.85), (0.36, 0.85, 0.55)),
+    2: ('b', (1.0, 0.78, 0.62), (0.95, 0.45, 0.42), (1.0, 0.92, 0.80), (1.00, 0.42, 0.38)),
+    3: ('c', (0.80, 0.72, 1.0), (0.45, 0.78, 0.90), (0.92, 0.90, 1.0), (0.72, 0.55, 1.00)),
+    4: ('a', (0.70, 0.84, 1.0), (1.0, 0.80, 0.50), (0.94, 0.96, 1.0), (0.45, 0.68, 1.00)),
+    5: ('b', (0.78, 0.68, 1.0), (1.0, 0.76, 0.38), (0.94, 0.90, 1.0), (0.71, 0.55, 1.00)),
+    6: ('c', (0.66, 0.92, 1.0), (1.0, 0.66, 0.82), (0.88, 0.96, 1.0), (0.37, 0.78, 0.94)),
+    7: ('a', (1.0, 0.80, 0.58), (0.46, 0.68, 0.98), (1.0, 0.94, 0.86), (1.00, 0.60, 0.35)),
+    8: ('b', (1.0, 0.74, 0.86), (0.58, 0.90, 0.78), (1.0, 0.92, 0.96), (1.00, 0.56, 0.75)),
+    9: ('c', (0.70, 0.76, 1.0), (1.0, 0.72, 0.84), (0.92, 0.93, 1.0), (0.48, 0.55, 1.00)),
+    10: ('a', (0.66, 0.92, 0.82), (0.90, 0.52, 0.46), (0.92, 1.0, 0.95), (0.37, 0.85, 0.66)),
+    11: ('b', (1.0, 0.88, 0.56), (0.94, 0.48, 0.44), (1.0, 0.95, 0.86), (1.00, 0.42, 0.38)),
+    12: ('c', (0.86, 0.72, 1.0), (0.98, 0.70, 0.36), (0.97, 0.91, 1.0), (0.69, 0.49, 1.00)),
+    13: ('a', (0.98, 0.82, 0.70), (0.74, 0.50, 0.38), (1.0, 0.92, 0.84), (0.82, 0.50, 0.35)),
+    14: ('b', (1.0, 0.72, 0.84), (0.52, 0.76, 1.0), (1.0, 0.93, 0.95), (1.00, 0.53, 0.75)),
+    15: ('c', (0.70, 0.86, 1.0), (0.60, 0.50, 0.94), (0.92, 0.95, 1.0), (0.42, 0.63, 1.00)),
+    16: ('a', (1.0, 0.92, 0.60), (0.64, 0.52, 0.96), (0.97, 0.95, 1.0), (0.63, 0.49, 1.00)),
+    17: ('b', (0.68, 0.94, 0.78), (1.0, 0.64, 0.60), (0.93, 1.0, 0.95), (0.37, 0.86, 0.60)),
+    18: ('c', (1.0, 0.74, 0.70), (0.44, 0.68, 0.96), (1.0, 0.94, 0.90), (1.00, 0.42, 0.38)),
+    19: ('a', (0.74, 0.80, 1.0), (1.0, 0.78, 0.36), (0.93, 0.94, 1.0), (0.42, 0.55, 1.00)),
+}
 
 
 def isMoonbeam():
@@ -109,6 +136,34 @@ def dressClothesShop(room):
     props.reparentTo(room)
 
 
+# ----------------------------------------------------------------------------------------------- the shops on Comet Court
+def streetShopDoor(zoneId):
+    r, g, b = StreetShops[ZoneUtil.getCanonicalZoneId(zoneId) - StreetShopZone][4]
+    return Vec4(r, g, b, 1)
+
+
+def loadStreetShop(zoneId):
+    """The room for one of the street's shops, painted and with its prop and its sign in place, or None to use the usual room."""
+    shop = ZoneUtil.getCanonicalZoneId(zoneId) - StreetShopZone
+    if shop not in StreetShops:
+        return None
+    layout, wall, panel, floor, _ = StreetShops[shop]
+    room = loader.loadModel(StreetRoom % layout, okMissing=True)
+    if room is None or room.isEmpty():
+        return None
+    for name, color in (('tint_wall', wall), ('tint_panel', panel), ('tint_floor', floor)):
+        for part in room.findAllMatches('**/' + name):
+            part.setColorScale(color[0], color[1], color[2], 1)
+    props = loader.loadModel(StreetProps, okMissing=True)
+    if props is not None and not props.isEmpty():
+        for name, place in (('prop_%d', 'prop_origin'), ('sign_%d', 'shop_sign')):
+            part = props.find('**/' + name % shop)
+            spot = room.find('**/' + place)
+            if not part.isEmpty() and not spot.isEmpty():
+                part.reparentTo(spot)
+    return room
+
+
 # ----------------------------------------------------------------------------------------------- things that move, and things that tell the time
 class MBRoom(DirectObject):
     """Looks after a room while a toon is in it."""
@@ -133,6 +188,16 @@ class MBRoom(DirectObject):
 
     def _update(self, task):
         return Task.cont
+
+
+class MBStreetShop(MBRoom):
+    """The thing on show turns slowly on its stand."""
+
+    def __init__(self, room):
+        MBRoom.__init__(self, room)
+        prop = room.find('**/prop_origin')
+        if not prop.isEmpty():
+            self.intervals.append(LerpHprInterval(prop, 40.0, Vec3(360, 0, 0), Vec3(0, 0, 0)))
 
 
 class MBGagShop(MBRoom):

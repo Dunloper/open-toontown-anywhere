@@ -27,6 +27,7 @@ class DistributedToonInterior(DistributedObject.DistributedObject):
         DistributedObject.DistributedObject.__init__(self, cr)
         self.fsm = ClassicFSM.ClassicFSM('DistributedToonInterior', [State.State('toon', self.enterToon, self.exitToon, ['beingTakenOver']), State.State('beingTakenOver', self.enterBeingTakenOver, self.exitBeingTakenOver, []), State.State('off', self.enterOff, self.exitOff, [])], 'toon', 'off')
         self.fsm.enterInitialState()
+        self.moonRoom = None
 
     def generate(self):
         DistributedObject.DistributedObject.generate(self)
@@ -36,6 +37,9 @@ class DistributedToonInterior(DistributedObject.DistributedObject):
         self.setup()
 
     def disable(self):
+        if self.moonRoom:
+            self.moonRoom.destroy()
+            self.moonRoom = None
         self.interior.removeNode()
         del self.interior
         DistributedObject.DistributedObject.disable(self)
@@ -83,11 +87,17 @@ class DistributedToonInterior(DistributedObject.DistributedObject):
         self.randomGenerator = random.Random()
         self.randomGenerator.seed(self.zoneId)
         clothesShop = MBInteriors.isClothesShop(self.zoneId)
-        if clothesShop:
-            interior = self.dnaStore.findNode('TI_room')
+        streetShop = MBInteriors.loadStreetShop(self.zoneId)
+        if streetShop:
+            self.interior = streetShop
+            self.interior.reparentTo(render)
+            self.moonRoom = MBInteriors.MBStreetShop(self.interior)
         else:
-            interior = self.randomDNAItem('TI_room', self.dnaStore.findNode)
-        self.interior = interior.copyTo(render)
+            if clothesShop:
+                interior = self.dnaStore.findNode('TI_room')
+            else:
+                interior = self.randomDNAItem('TI_room', self.dnaStore.findNode)
+            self.interior = interior.copyTo(render)
         hoodId = ZoneUtil.getCanonicalHoodId(self.zoneId)
         self.colors = ToonInteriorColors.colors[hoodId]
         self.replaceRandomInModel(self.interior)
@@ -104,6 +114,8 @@ class DistributedToonInterior(DistributedObject.DistributedObject):
         door_origin.setScale(0.8, 0.8, 0.8)
         door_origin.setPos(door_origin, 0, -0.025, 0)
         color = self.randomGenerator.choice(self.colors['TI_door'])
+        if streetShop:
+            color = MBInteriors.streetShopDoor(self.zoneId)
         DNADoor.setupDoor(doorNP, self.interior, door_origin, self.dnaStore, str(self.block), color)
         doorFrame = doorNP.find('door_*_flat')
         doorFrame.wrtReparentTo(self.interior)
@@ -138,6 +150,8 @@ class DistributedToonInterior(DistributedObject.DistributedObject):
         del self.dnaStore
         del self.randomGenerator
         self.interior.flattenMedium()
+        if self.moonRoom:
+            self.moonRoom.start()
 
     def setZoneIdAndBlock(self, zoneId, block):
         self.zoneId = zoneId
