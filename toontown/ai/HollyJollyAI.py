@@ -1,6 +1,9 @@
 """Server-owned schedule, activity counts and per-item delivery."""
 
 from datetime import datetime, timezone
+import os
+import re
+import tarfile
 import time
 
 from direct.directnotify.DirectNotifyGlobal import directNotify
@@ -11,7 +14,18 @@ from toontown.toonbase import GameConfig
 
 
 notify = directNotify.newCategory('HollyJollyAI')
+# Temporary event-1 backfill for solo Toon Battle races missed before solo counting shipped.
+# TODO: Remove RACE_BACKFILL_EVENT_ID and backfillRaceProgress after event 1 ends (2027-02-01).
 RACE_BACKFILL_EVENT_ID = 1
+BACKUP_DIR = '/ot/data/backups'
+_BACKUP_NAME_RE = re.compile(r'^auto-(\d{8}-\d{4})\.tgz$')
+_TOON_YAML_RE = re.compile(r'(?:^|/)astrondb/(\d+)\.yaml$')
+_HISTORY_LINE_RE = re.compile(r'^\s*setKartingHistory:\s*\(\s*\[([^\]]*)\]\s*\)\s*$')
+_baselineCache = {}
+
+
+def resetBaselineCache():
+    _baselineCache.clear()
 
 
 def parseSchedule(config):
@@ -71,37 +85,127 @@ def getProgress(toon, eventId):
     return toon.holidayEventProgress.get(eventId, (0, 0, (), ()))
 
 
+def _countCompetitiveRaces(history):
+    if not isinstance(history, (list, tuple)):
+        return 0
+    total = 0
+    for idx in RaceGlobals.QualsList:
+        if idx < len(history):
+            val = history[idx]
+            if isinstance(val, int) and not isinstance(val, bool) and val > 0:
+                total += val
+    if RaceGlobals.CircuitQuals < len(history):
+        val = history[RaceGlobals.CircuitQuals]
+        if isinstance(val, int) and not isinstance(val, bool) and val > 0:
+            total += val * 3
+    return total
+
+
 def historicalCompetitiveRaces(toon):
     """Qualified competitive races recorded on a Toon's persistent kartingHistory."""
     getter = getattr(toon, 'getKartingHistory', None)
     if not callable(getter):
         return 0
-    history = getter()
-    if not history:
-        return 0
-    total = sum(history[idx] for idx in RaceGlobals.QualsList if idx < len(history))
-    if RaceGlobals.CircuitQuals < len(history):
-        total += history[RaceGlobals.CircuitQuals] * 3
-    return total
+    return _countCompetitiveRaces(getter())
 
 
-def backfillRaceProgress(toon, now=None):
-    """Credit existing Toons for competitive races missed before solo Toon Battle counted."""
-    config = schedule()
-    now = time.time() if now is None else now
-    if not config or config[0] != RACE_BACKFILL_EVENT_ID or not config[1] <= now < config[2]:
-        return False
-    eventId = config[0]
+def _parseBackupTimestamp(filename):
+    match = _BACKUP_NAME_RE.match(filename)
+    if not match:
+        return None
     try:
-        golf, races, pending, delivered = getProgress(toon, eventId)
-        recorded = historicalCompetitiveRaces(toon)
-        if recorded <= races:
+        dt = datetime.strptime(match.group(1), '%Y%m%d-%H%M').replace(tzinfo=timezone.utc)
+        return int(dt.timestamp())
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def _loadPreEventBaseline(eventStart, backupDir=None):
+    """Load per-Toon competitive race counts from the latest nightly backup at or before eventStart."""
+    directory = BACKUP_DIR if backupDir is None else backupDir
+    cacheKey = (directory, eventStart)
+    if cacheKey in _baselineCache:
+        return _baselineCache[cacheKey]
+    try:
+        entries = os.listdir(directory)
+    except OSError:
+        _baselineCache[cacheKey] = None
+        return None
+    candidates = []
+    for name in entries:
+        ts = _parseBackupTimestamp(name)
+        if ts is not None and ts <= eventStart:
+            path = os.path.join(directory, name)
+            if os.path.isfile(path):
+                candidates.append((ts, path))
+    if not candidates:
+        _baselineCache[cacheKey] = None
+        return None
+    _, backupPath = max(candidates, key=lambda item: item[0])
+    baseline = {}
+    try:
+        with tarfile.open(backupPath, 'r:gz') as tf:
+            for member in tf.getmembers():
+                if not member.isfile():
+                    continue
+                match = _TOON_YAML_RE.search(member.name)
+                if not match:
+                    continue
+                avId = int(match.group(1))
+                stream = tf.extractfile(member)
+                if stream is None:
+                    continue
+                with stream:
+                    text = stream.read().decode('utf-8', errors='replace')
+                isToon = False
+                history = None
+                for line in text.splitlines():
+                    if line.startswith('class:'):
+                        isToon = (line.split(':', 1)[1].strip() == 'DistributedToon')
+                    else:
+                        histMatch = _HISTORY_LINE_RE.match(line)
+                        if histMatch:
+                            raw = histMatch.group(1).strip()
+                            if raw:
+                                try:
+                                    history = [int(part.strip()) for part in raw.split(',')]
+                                except ValueError:
+                                    history = None
+                            else:
+                                history = []
+                if isToon:
+                    baseline[avId] = _countCompetitiveRaces(history) if history is not None else 0
+    except (OSError, tarfile.TarError, EOFError) as error:
+        notify.warning(f'Could not read pre-event backup {backupPath}: {error}')
+        _baselineCache[cacheKey] = None
+        return None
+    _baselineCache[cacheKey] = baseline
+    notify.info(f'Loaded Holly Jolly race baseline from {os.path.basename(backupPath)} ({len(baseline)} toons)')
+    return baseline
+
+
+def backfillRaceProgress(toon, now=None, backupDir=None):
+    """Credit existing Toons for competitive races completed since the pre-event nightly backup."""
+    try:
+        config = schedule()
+        now = time.time() if now is None else now
+        if not config or config[0] != RACE_BACKFILL_EVENT_ID or not config[1] <= now < config[2]:
             return False
-        toon.saveHolidayEventProgress(eventId, golf, recorded, pending, delivered)
-        toon.air.writeServerEvent('hollyJollyRaceBackfill', toon.doId, f'{eventId}|{races}|{recorded}')
+        eventId, start = config[0], config[1]
+        baseline = _loadPreEventBaseline(start, backupDir=backupDir)
+        if baseline is None:
+            return False
+        golf, races, pending, delivered = getProgress(toon, eventId)
+        current = historicalCompetitiveRaces(toon)
+        before = baseline.get(toon.doId, 0)
+        eventRaces = max(0, current - before)
+        if eventRaces <= races:
+            return False
+        toon.saveHolidayEventProgress(eventId, golf, eventRaces, pending, delivered)
+        toon.air.writeServerEvent('hollyJollyRaceBackfill', toon.doId, f'{eventId}|{races}|{eventRaces}')
         return True
     except Exception as error:
-        notify.warning(f'Event race backfill failed for Toon {toon.doId}: {error}')
+        notify.warning(f'Event race backfill failed for Toon {getattr(toon, "doId", "?")}: {error}')
         return False
 
 
