@@ -190,25 +190,31 @@ def _readPreEventBaseline(eventStart, directory):
                     if stream is None:
                         continue
                     with stream:
-                        text = stream.read().decode('utf-8', errors='replace')
-                    objClass = None
-                    sawHistoryField = False
-                    history = None
-                    for line in text.splitlines():
-                        if line.startswith('class:'):
-                            objClass = line.split(':', 1)[1].strip()
-                        elif line.lstrip().startswith('setKartingHistory:'):
-                            sawHistoryField = True
-                            histMatch = _HISTORY_LINE_RE.match(line)
-                            if histMatch:
-                                raw = histMatch.group(1).strip()
-                                if raw:
-                                    try:
-                                        history = [int(part.strip()) for part in raw.split(',')]
-                                    except ValueError:
+                        objClass = None
+                        sawHistoryField = False
+                        history = None
+                        for rawLine in stream:
+                            line = rawLine.decode('utf-8', errors='replace')
+                            if line.startswith('class:'):
+                                objClass = line.split(':', 1)[1].strip()
+                                if objClass != 'DistributedToon':
+                                    break
+                                if sawHistoryField:
+                                    break
+                            elif line.lstrip().startswith('setKartingHistory:'):
+                                sawHistoryField = True
+                                histMatch = _HISTORY_LINE_RE.match(line)
+                                if histMatch:
+                                    raw = histMatch.group(1).strip()
+                                    if raw:
+                                        try:
+                                            history = [int(part.strip()) for part in raw.split(',')]
+                                        except ValueError:
+                                            history = None
+                                    else:
                                         history = None
-                                else:
-                                    history = None
+                                if objClass == 'DistributedToon':
+                                    break
                     if objClass == 'DistributedToon':
                         sawToon += 1
                         if sawHistoryField and history is not None:
@@ -258,7 +264,13 @@ def _ensureBaselineThread(eventStart, directory, now):
 
         thread = threading.Thread(target=_worker, name='HollyJollyBaseline', daemon=True)
         _baselineThreads[cacheKey] = thread
-    thread.start()
+    try:
+        thread.start()
+    except Exception:
+        with _baselineLock:
+            if _baselineThreads.get(cacheKey) is thread:
+                _baselineThreads.pop(cacheKey, None)
+        raise
     return None, thread
 
 
