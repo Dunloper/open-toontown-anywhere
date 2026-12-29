@@ -73,6 +73,12 @@ class DistributedNPCToonBase(DistributedToon.DistributedToon):
         if not npcOrigin.isEmpty():
             self.reparentTo(npcOrigin)
             self.initPos()
+            if npcOrigin.hasTag('reach'):
+                # standing behind a counter: toons talk to them from the other side of it
+                self.cSphere = CollisionTube(0.0, 1.0, 0.0, 0.0, 1.0, 5.0, float(npcOrigin.getTag('reach')))
+                self.cSphere.setTangible(0)
+                self.cSphereNode.clearSolids()
+                self.cSphereNode.addSolid(self.cSphere)
         else:
             self.notify.warning('announceGenerate: Could not find npc_origin_' + str(self.posIndex))
         return

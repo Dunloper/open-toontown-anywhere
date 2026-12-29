@@ -26,8 +26,10 @@ StreetProps = 'phase_8/models/props/street_props_MB'
 SatelliteProps = 'phase_8/models/props/street_props_SAT'
 StreetShopZone = ToontownGlobals.CometCourt + 500
 SatelliteShopZone = ToontownGlobals.SatelliteStreet + 500
-# how far a shopkeeper steps out from behind the counter, to be seen and talked to: sideways, forward
-StreetShopkeeper = {'a': (4.0, 7.3), 'b': (4.0, 7.3), 'c': (-8.8, 2.0), 'd': (4.0, 7.0), 'e': (4.0, 7.0)}
+# how far a shopkeeper steps up to the back of the counter, onto a low wooden step, and how far they can be talked to from: right across it
+StreetShopkeeper = {'a': 1.3, 'b': 1.5, 'c': 0.3, 'd': 1.3, 'e': 1.3}
+StreetShopkeeperStep = 0.68
+StreetShopkeeperReach = 4.8
 # shop: layout, then the colours of the wallpaper, the panels under it, the floor and the door (the same as outside)
 # a: the counter on a stage; b: stairs up to a balcony; c: a round room with a glass roof; d: a rocket's cabin; e: a pool of stars with a bridge over it
 StreetShops = {
@@ -194,8 +196,8 @@ def loadStreetShop(zoneId):
             part.setColorScale(color[0], color[1], color[2], 1)
     keeper = room.find('**/npc_origin_0')
     if not keeper.isEmpty():
-        side, forward = StreetShopkeeper[layout]
-        keeper.setPos(keeper, side, forward, 0)
+        keeper.setPos(keeper, 0, StreetShopkeeper[layout], StreetShopkeeperStep)
+        keeper.setTag('reach', str(StreetShopkeeperReach))
     props = loader.loadModel(propsModel, okMissing=True)
     if props is not None and not props.isEmpty():
         extra = props.find('**/extra_%d' % shop)
