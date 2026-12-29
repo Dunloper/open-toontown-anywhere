@@ -29,7 +29,7 @@ class DistributedSuitPlannerAI(DistributedObjectAI.DistributedObjectAI, SuitPlan
      # Satellite Street, its neighbour: a step up again
      [7200, 14, 22, 0, 99, 100, 4, (1, 5, 10, 40, 60, 80), (25, 25, 25, 25), (9, 10, 11, 12), []],
      [9100, 22, 32, 0, 99, 100, 4, (1, 5, 10, 40, 60, 80), (25, 25, 25, 25), (6, 7, 8, 9), []], [9200, 22, 32, 0, 99, 100, 4, (1, 5, 10, 40, 60, 80), (5, 5, 85, 5), (6, 7, 8, 9), []], [10000, 10, 20, 0, 0, 0, 4, (1, 5, 10, 40, 60, 80), (100, 0, 0, 0), (8, 9, 10), []], [11000, 3, 15, 0, 0, 0, 4, (1, 5, 10, 40, 60, 80), (0, 0, 0, 100), (4, 5, 6), []],[11200, 10, 20, 0, 0, 0, 4, (1, 5, 10, 40, 60, 80), (0, 0, 0, 100), (4, 5, 6), []], [12000, 10, 20, 0, 0, 0, 4, (1, 5, 10, 40, 60, 80), (0, 0, 100, 0), (7, 8, 9), []], [13000, 10, 20, 0, 0, 0, 4, (1, 5, 10, 40, 60, 80), (0, 100, 0, 0), (8, 9, 10), []]]
-    # how many in a hundred of a street's strolling Cogs are Launchbots. They leave the buildings to the other four departments for now
+    # how many in a hundred of a street's strolling Cogs, and of its Cog buildings, are Launchbots
     LAUNCHBOT_CHANCE = {7100: 50, 7200: 65}
     SUIT_HOOD_INFO_ZONE = 0
     SUIT_HOOD_INFO_MIN = 1
@@ -72,7 +72,7 @@ class DistributedSuitPlannerAI(DistributedObjectAI.DistributedObjectAI, SuitPlan
         heights = [
          0, 0, 0, 0, 0]
         for level in levels:
-            minFloors, maxFloors = SuitBuildingGlobals.SuitBuildingInfo[level - 1][0]
+            minFloors, maxFloors = SuitBuildingGlobals.SuitBuildingInfo[min(level - 1, SuitBuildingGlobals.HARDEST_STREET_BUILDING)][0]
             for i in range(minFloors - 1, maxFloors):
                 heights[i] += 1
 
@@ -402,8 +402,8 @@ class DistributedSuitPlannerAI(DistributedObjectAI.DistributedObjectAI, SuitPlan
                 suitLevel = self.chooseSuitLevel(self.SuitHoodInfo[self.hoodInfoIdx][self.SUIT_HOOD_INFO_LVL], buildingHeight)
             else:
                 suitLevel = self.SuitHoodInfo[self.hoodInfoIdx][self.SUIT_HOOD_INFO_LVL][-1] + 1
-        if suitTrack == None and suitType == None and not newSuit.attemptingTakeover and toonBlockTakeover == None and random.randrange(100) < self.LAUNCHBOT_CHANCE.get(self.canonicalZoneId, 0):
-            suitTrack = SuitDNA.launchbotDept
+        if suitTrack == None and suitType == None and not cogdoTakeover and toonBlockTakeover == None:
+            suitTrack = self.launchbotsTurn()
         suitLevel, suitType, suitTrack = self.pickLevelTypeAndTrack(suitLevel, suitType, suitTrack)
         newSuit.setupSuitDNA(suitLevel, suitType, suitTrack)
         newSuit.buildingHeight = buildingHeight
@@ -431,6 +431,12 @@ class DistributedSuitPlannerAI(DistributedObjectAI.DistributedObjectAI, SuitPlan
             if newSuit.takeoverIsCogdo:
                 self.numAttemptingCogdoTakeover += 1
         return newSuit
+
+    def launchbotsTurn(self):
+        """The Launchbots' track, as often as this street is theirs, or None."""
+        if random.randrange(100) < self.LAUNCHBOT_CHANCE.get(self.canonicalZoneId, 0):
+            return SuitDNA.launchbotDept
+        return None
 
     def flyInNear(self, toon, suitName, suitLevel=None):
         """Land one Cog as close to a toon as there is room for (a testing word uses this)."""
@@ -945,7 +951,7 @@ class DistributedSuitPlannerAI(DistributedObjectAI.DistributedObjectAI, SuitPlan
 
             if buildingTrack != None and buildingHeight != None:
                 sp.targetNumSuitBuildings += 1
-                sp.pendingBuildingTracks.append(buildingTrack)
+                sp.pendingBuildingTracks.append(sp.launchbotsTurn() or buildingTrack)       # counted with the four: they share the town between them
                 sp.pendingBuildingHeights.append(buildingHeight)
                 self.notify.info('Assigning building to zone %d, pending tracks = %s, pending heights = %s' % (zoneId, sp.pendingBuildingTracks, sp.pendingBuildingHeights))
                 numPerTrack[buildingTrack] += 1
@@ -1081,11 +1087,11 @@ class DistributedSuitPlannerAI(DistributedObjectAI.DistributedObjectAI, SuitPlan
     def chooseSuitLevel(self, possibleLevels, buildingHeight):
         choices = []
         for level in possibleLevels:
-            minFloors, maxFloors = SuitBuildingGlobals.SuitBuildingInfo[level - 1][0]
+            minFloors, maxFloors = SuitBuildingGlobals.SuitBuildingInfo[min(level - 1, SuitBuildingGlobals.HARDEST_STREET_BUILDING)][0]
             if buildingHeight >= minFloors - 1 and buildingHeight <= maxFloors - 1:
                 choices.append(level)
 
-        return random.choice(choices)
+        return random.choice(choices or possibleLevels)         # a height this street never has: the building picks its own
 
     def initTasks(self):
         self.__waitForNextUpkeep()

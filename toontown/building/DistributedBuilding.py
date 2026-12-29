@@ -12,13 +12,14 @@ from direct.directnotify import DirectNotifyGlobal
 from direct.fsm import ClassicFSM, State
 from direct.distributed import DistributedObject
 import random
-from toontown.suit import SuitDNA
+from toontown.suit import SuitDNA, Launchbots
 from toontown.toonbase import TTLocalizer
 from toontown.distributed import DelayDelete
 from toontown.toon import TTEmote
 from otp.avatar import Emote
 from toontown.hood import ZoneUtil
 from toontown.cogdominium import CogdoUtil
+from . import LaunchbotBuildings
 FO_DICT = {'s': 'tt_m_ara_cbe_fieldOfficeMoverShaker',
  'l': 'tt_m_ara_cbe_fieldOfficeLegalEagle',
  'm': 'tt_m_ara_cbe_fieldOfficeLegalEagle',
@@ -108,6 +109,7 @@ class DistributedBuilding(DistributedObject.DistributedObject):
         self.track = suitTrack
         self.difficulty = difficulty
         self.numFloors = numFloors
+        LaunchbotBuildings.remember(self.doId, suitTrack)
 
     def setState(self, state, timestamp):
         self.fsm.request(state, [globalClockDelta.localElapsedTime(timestamp)])
@@ -327,6 +329,9 @@ class DistributedBuilding(DistributedObject.DistributedObject):
                 corpIcon = cogIcons.find('**/LegalIcon').copyTo(self.cab)
             elif dept == 'm':
                 corpIcon = cogIcons.find('**/MoneyIcon').copyTo(self.cab)
+            elif dept == SuitDNA.launchbotDept:
+                corpIcon = Launchbots.loadProp('RocketIcon')
+                corpIcon.reparentTo(self.cab)
             corpIcon.setPos(0, 6.79, 6.8)
             corpIcon.setScale(3)
             from toontown.suit import Suit
@@ -392,6 +397,15 @@ class DistributedBuilding(DistributedObject.DistributedObject):
         newNP = self.setupSuitBuilding(nodePath)
         closeDoors(self.leftDoor, self.rightDoor)
         newNP.stash()
+        if LaunchbotBuildings.isLaunchbots(self.track):
+            shops = [ node for node in sideBldgNodes if node.getName()[0] == 't' ]
+            timeForDrop = TO_SUIT_BLDG_TIME * 0.85
+            self.stopTransition()
+            self.transitionTrack = Parallel(LaunchbotBuildings.makeLanding(newNP, shops, TO_SUIT_BLDG_TIME, self.taskName('ToSuitRocketTrack')),
+             Sequence(Func(base.playSfx, self.cogDropSound, 0, 1, None, 0.0), Wait(timeForDrop), Func(base.playSfx, self.cogLandSound, 0, 1, None, 0.0), Wait(0.5), Func(base.playSfx, self.cogSettleSound, 0, 1, None, 0.0)),
+             name=self.taskName('toSuitTrack'))
+            self.transitionTrack.start(timeStamp)
+            return
         sideBldgNodes.append(newNP)
         soundPlayed = 0
         tracks = Parallel(name=self.taskName('toSuitTrack'))
@@ -436,7 +450,10 @@ class DistributedBuilding(DistributedObject.DistributedObject):
     def setupSuitBuilding(self, nodePath):
         dnaStore = self.cr.playGame.dnaStore
         level = int(self.difficulty / 2) + 1
-        suitNP = dnaStore.findNode('suit_landmark_' + chr(self.track) + str(level))
+        if LaunchbotBuildings.isLaunchbots(self.track):
+            suitNP = LaunchbotBuildings.loadRocket(self.numFloors)
+        else:
+            suitNP = dnaStore.findNode('suit_landmark_' + chr(self.track) + str(level))
         zoneId = dnaStore.getZoneFromBlockNumber(self.block)
         zoneId = ZoneUtil.getTrueZoneId(zoneId, self.interiorZoneId)
         newParentNP = base.cr.playGame.hood.loader.zoneDict[zoneId]
@@ -464,8 +481,11 @@ class DistributedBuilding(DistributedObject.DistributedObject):
         signTextNodePath.setColor(1.0, 1.0, 1.0, 1.0)
         signTextNodePath.setAttrib(DepthOffsetAttrib.make(1))
         frontNP = suitBuildingNP.find('**/*_front/+GeomNode;+s')
-        backgroundNP.wrtReparentTo(frontNP)
-        frontNP.node().setEffect(DecalEffect.make())
+        if not frontNP.isEmpty():           # a rocket has no flat front to stick it on: its sign hangs clear
+            backgroundNP.wrtReparentTo(frontNP)
+            frontNP.node().setEffect(DecalEffect.make())
+        else:
+            signTextNodePath.setY(-0.02)
         suitBuildingNP.setName('sb' + str(self.block) + ':_landmark__DNARoot')
         suitBuildingNP.setPosHprScale(nodePath, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
         suitBuildingNP.flattenMedium()
@@ -604,7 +624,12 @@ class DistributedBuilding(DistributedObject.DistributedObject):
         tracks = Parallel()
         for i in bldgNodes:
             name = i.getName()
-            if name[0] == 's':
+            if name[0] == 's' and LaunchbotBuildings.isLaunchbots(self.track):
+                whistle = base.loader.loadSfx('phase_4/audio/sfx/firework_whistle_01.ogg')
+                half = TO_TOON_BLDG_TIME * 0.5
+                tracks.append(Sequence(LaunchbotBuildings.makeBlastOff(i, half, self.taskName('ToToonRocketTrack')), Func(i.removeNode)))
+                tracks.append(Sequence(Func(base.playSfx, self.cogWeakenSound, 0, 1, None, 0.0), Wait(half * 0.5), Func(base.playSfx, whistle, 0, 1, None, 0.0)))
+            elif name[0] == 's':
                 hideTrack = Sequence(name=self.taskName('ToToonSuitFlatsTrack'))
                 landmark = name.find('_landmark_') != -1
                 if not suitSoundPlayed:

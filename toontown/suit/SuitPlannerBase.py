@@ -487,7 +487,7 @@ class SuitPlannerBase:
          0,
          0]
         for level in levels:
-            minFloors, maxFloors = SuitBuildingGlobals.SuitBuildingInfo[level - 1][0]
+            minFloors, maxFloors = SuitBuildingGlobals.SuitBuildingInfo[min(level - 1, SuitBuildingGlobals.HARDEST_STREET_BUILDING)][0]
             for i in range(minFloors - 1, maxFloors):
                 heights[i] += 1
 

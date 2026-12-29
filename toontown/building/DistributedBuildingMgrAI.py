@@ -4,7 +4,7 @@ import json
 from otp.ai.AIBaseGlobal import *
 from . import DistributedBuildingAI, HQBuildingAI, GagshopBuildingAI, PetshopBuildingAI
 from toontown.building.KartShopBuildingAI import KartShopBuildingAI
-from toontown.building import DistributedAnimBuildingAI
+from toontown.building import DistributedAnimBuildingAI, SuitBuildingGlobals
 from direct.directnotify import DirectNotifyGlobal
 from toontown.hood import ZoneUtil
 import time, random
@@ -154,6 +154,8 @@ class DistributedBuildingMgrAI:
             building.difficulty = int(blockData.get('difficulty', 1))
             building.numFloors = int(blockData.get('numFloors', 1))
             building.numFloors = max(1, min(5, building.numFloors))
+            if blockData['state'] == 'suit':
+                building.difficulty = min(building.difficulty, SuitBuildingGlobals.HARDEST_STREET_BUILDING)
             if not ZoneUtil.isWelcomeValley(building.zoneId):
                 building.updateSavedBy(blockData.get('savedBy'))
             else:

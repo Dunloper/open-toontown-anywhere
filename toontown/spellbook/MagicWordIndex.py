@@ -1226,6 +1226,37 @@ class SpawnLaunchbot(MagicWord):
         return f"{landed} Launchbot{'' if landed == 1 else 's'} on the way."
 
 
+class SpawnRocket(MagicWord):
+    aliases = ["rocket", "launchbotbuilding"]
+    desc = "Lands a Launchbot building on the shop nearest to you."
+    advancedDesc = "~rocket [1-5]. The number is how many floors; without one it is as tall as this street's buildings usually are."
+    accessLevel = 'DEVELOPER'
+    execLocation = MagicWordConfig.EXEC_LOC_SERVER
+    affectRange = [MagicWordConfig.AFFECT_SELF]
+    arguments = [("floors", int, False, 0)]
+
+    # the hardest kind of Cog building that can have this many floors
+    DIFFICULTY = {1: 2, 2: 4, 3: 6, 4: 7, 5: 8}
+
+    def handleWord(self, invoker, avId, toon, *args):
+        from toontown.hood import ZoneUtil
+        from toontown.suit import SuitDNA
+        floors = args[0]
+        sp = self.air.suitPlanners.get(ZoneUtil.getBranchZone(toon.zoneId))
+        if sp is None or not sp.buildingMgr:
+            return "Go to a street first."
+        if floors and floors not in self.DIFFICULTY:
+            return "How many floors? 1 to 5."
+        building = toon.findClosestDoor()
+        if building is None:
+            return "There is no toon building here to land on. Try further along the street."
+        if floors:
+            building.suitTakeOver(SuitDNA.launchbotDept, self.DIFFICULTY[floors], floors - 1)
+        else:
+            building.suitTakeOver(SuitDNA.launchbotDept, max(sp.SuitHoodInfo[sp.hoodInfoIdx][sp.SUIT_HOOD_INFO_LVL]) - 1, None)
+        return f"A {building.numFloors}-floor rocket is on its way down."
+
+
 class SkipCogdoGame(MagicWord):
     aliases = ["skipcogdo", "endcogdogame", "endgame"]
     desc = "Skips the active Field Office minigame and advances to the Barrel Room / next floor."

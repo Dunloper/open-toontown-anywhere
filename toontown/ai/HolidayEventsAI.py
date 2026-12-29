@@ -556,7 +556,7 @@ class CogTakeoverEventAI(HolidayBaseAI.HolidayBaseAI):
                         level = sp.chooseSuitLevel(levels, height)
                     except Exception:
                         level = random.choice(levels)
-                    sp.suitTakeOver(building.block, random.choice(SuitDNA.suitDepts), level - 1, height)
+                    sp.suitTakeOver(building.block, sp.launchbotsTurn() or random.choice(SuitDNA.suitDepts), level - 1, height)
                     self.buildingsTaken += 1
                     self.taken.add((zoneId, building.block))
                     count += 1

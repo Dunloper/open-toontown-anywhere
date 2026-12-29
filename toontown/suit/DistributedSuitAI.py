@@ -344,9 +344,9 @@ class DistributedSuitAI(DistributedSuitBaseAI.DistributedSuitBaseAI):
             self.notify.debug('Suit %d taking over building %d in %d' % (self.getDoId(), blockNumber, self.zoneId))
             difficulty = self.getActualLevel() - 1
             dept = SuitDNA.getSuitDept(self.dna.name)
-            if dept not in SuitDNA.suitDepts:
-                return                   # there are no Launchbot buildings yet
             if self.buildingDestinationIsCogdo:
+                if dept not in SuitDNA.suitDepts:
+                    return               # Launchbots have rockets, but no Field Offices
                 self.sp.cogdoTakeOver(blockNumber, dept, difficulty, self.buildingHeight)
             else:
                 self.sp.suitTakeOver(blockNumber, dept, difficulty, self.buildingHeight)

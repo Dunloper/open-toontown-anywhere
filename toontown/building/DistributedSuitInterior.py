@@ -10,6 +10,7 @@ from direct.distributed import DistributedObject
 from direct.fsm import State
 from toontown.battle import BattleBase
 from toontown.hood import ZoneUtil
+from . import LaunchbotBuildings
 
 class DistributedSuitInterior(DistributedObject.DistributedObject):
     id = 0
@@ -28,6 +29,7 @@ class DistributedSuitInterior(DistributedObject.DistributedObject):
         self.numFloors = None
         self.elevatorName = self.__uniqueName('elevator')
         self.floorModel = None
+        self.launchbotRooms = None
         self.elevatorOutOpen = 0
         self.BottomFloor_SuitPositions = [Point3(0, 15, 0),
          Point3(10, 20, 0),
@@ -136,6 +138,7 @@ class DistributedSuitInterior(DistributedObject.DistributedObject):
         if self.elevatorModelOut != None:
             self.elevatorModelOut.removeNode()
         if self.floorModel != None:
+            LaunchbotBuildings.cleanupFloor(self.floorModel)
             self.floorModel.removeNode()
         self.leftDoorIn = None
         self.rightDoorIn = None
@@ -197,17 +200,26 @@ class DistributedSuitInterior(DistributedObject.DistributedObject):
         if self.cr.playGame.getPlace():
             self.cr.playGame.getPlace().currentFloor = self.currentFloor
 
+    def __areLaunchbots(self):
+        if self.launchbotRooms is None:
+            self.launchbotRooms = LaunchbotBuildings.roomsAre(self)
+        return self.launchbotRooms
+
+    def __loadFloorModel(self):
+        if self.__areLaunchbots():
+            return LaunchbotBuildings.loadFloor(self.currentFloor, self.numFloors)
+        if self.currentFloor == 0:
+            return loader.loadModel('phase_7/models/modules/suit_interior')
+        if self.currentFloor == self.numFloors - 1:
+            return loader.loadModel('phase_7/models/modules/boss_suit_office')
+        return loader.loadModel('phase_7/models/modules/cubicle_room')
+
     def _ensureFloorLoaded(self):
         if self.floorModel is not None:
             return
         if self.currentFloor < 0:
             self.currentFloor = 0
-        if self.currentFloor == 0:
-            self.floorModel = loader.loadModel('phase_7/models/modules/suit_interior')
-        elif self.currentFloor == self.numFloors - 1:
-            self.floorModel = loader.loadModel('phase_7/models/modules/boss_suit_office')
-        else:
-            self.floorModel = loader.loadModel('phase_7/models/modules/cubicle_room')
+        self.floorModel = self.__loadFloorModel()
         self.floorModel.reparentTo(render)
         elevIn = self.floorModel.find('**/elevator-in')
         elevOut = self.floorModel.find('**/elevator-out')
@@ -302,17 +314,19 @@ class DistributedSuitInterior(DistributedObject.DistributedObject):
         SuitHs = []
         SuitPositions = []
         if self.floorModel:
+            LaunchbotBuildings.cleanupFloor(self.floorModel)
             self.floorModel.removeNode()
+        self.floorModel = self.__loadFloorModel()
         if self.currentFloor == 0:
-            self.floorModel = loader.loadModel('phase_7/models/modules/suit_interior')
             SuitHs = self.BottomFloor_SuitHs
             SuitPositions = self.BottomFloor_SuitPositions
         elif self.currentFloor == self.numFloors - 1:
-            self.floorModel = loader.loadModel('phase_7/models/modules/boss_suit_office')
             SuitHs = self.BossOffice_SuitHs
             SuitPositions = self.BossOffice_SuitPositions
+            if self.__areLaunchbots():
+                SuitHs = LaunchbotBuildings.BossHs
+                SuitPositions = LaunchbotBuildings.BossPositions
         else:
-            self.floorModel = loader.loadModel('phase_7/models/modules/cubicle_room')
             SuitHs = self.Cubicle_SuitHs
             SuitPositions = self.Cubicle_SuitPositions
         self.floorModel.reparentTo(render)

@@ -108,7 +108,7 @@ class DistributedBuildingAI(DistributedObjectAI.DistributedObjectAI):
         if not self.isToonBlock():
             return
         self.updateSavedBy([])
-        difficulty = min(difficulty, len(SuitBuildingGlobals.SuitBuildingInfo) - 1)
+        difficulty = min(difficulty, SuitBuildingGlobals.HARDEST_STREET_BUILDING)
         minFloors, maxFloors = self._getMinMaxFloors(difficulty)
         if buildingHeight == None:
             numFloors = random.randint(minFloors, maxFloors)

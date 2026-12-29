@@ -135,6 +135,9 @@ SuitBuildingInfo = (((1, 1),
    1,
    1,
    1)))
+# The first nine rows are the Cog buildings on the streets; the rest are the Cogs of the boss battles. A street Cog of level 10 or more that takes a shop gets
+# the hardest of the nine, not a boss battle's row.
+HARDEST_STREET_BUILDING = 8
 SUIT_BLDG_INFO_FLOORS = 0
 SUIT_BLDG_INFO_SUIT_LVLS = 1
 SUIT_BLDG_INFO_BOSS_LVLS = 2
