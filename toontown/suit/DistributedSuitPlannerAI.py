@@ -29,6 +29,8 @@ class DistributedSuitPlannerAI(DistributedObjectAI.DistributedObjectAI, SuitPlan
      # Satellite Street, its neighbour: a step up again
      [7200, 14, 22, 0, 99, 100, 4, (1, 5, 10, 40, 60, 80), (25, 25, 25, 25), (9, 10, 11, 12), []],
      [9100, 22, 32, 0, 99, 100, 4, (1, 5, 10, 40, 60, 80), (25, 25, 25, 25), (6, 7, 8, 9), []], [9200, 22, 32, 0, 99, 100, 4, (1, 5, 10, 40, 60, 80), (5, 5, 85, 5), (6, 7, 8, 9), []], [10000, 10, 20, 0, 0, 0, 4, (1, 5, 10, 40, 60, 80), (100, 0, 0, 0), (8, 9, 10), []], [11000, 3, 15, 0, 0, 0, 4, (1, 5, 10, 40, 60, 80), (0, 0, 0, 100), (4, 5, 6), []],[11200, 10, 20, 0, 0, 0, 4, (1, 5, 10, 40, 60, 80), (0, 0, 0, 100), (4, 5, 6), []], [12000, 10, 20, 0, 0, 0, 4, (1, 5, 10, 40, 60, 80), (0, 0, 100, 0), (7, 8, 9), []], [13000, 10, 20, 0, 0, 0, 4, (1, 5, 10, 40, 60, 80), (0, 100, 0, 0), (8, 9, 10), []]]
+    # how many in a hundred of a street's strolling Cogs are Launchbots. They leave the buildings to the other four departments for now
+    LAUNCHBOT_CHANCE = {7100: 50, 7200: 65}
     SUIT_HOOD_INFO_ZONE = 0
     SUIT_HOOD_INFO_MIN = 1
     SUIT_HOOD_INFO_MAX = 2
@@ -352,7 +354,7 @@ class DistributedSuitPlannerAI(DistributedObjectAI.DistributedObjectAI, SuitPlan
                 suitTrack = self.buildingMgr.getBuildingTrack(blockNumber)
         else:
             newSuit.flyInSuit = 1
-            newSuit.attemptingTakeover = self.newSuitShouldAttemptTakeover()
+            newSuit.attemptingTakeover = self.newSuitShouldAttemptTakeover() if not SuitDNA.isLaunchbot(suitName) else 0
             if newSuit.attemptingTakeover:
                 cogdosNeeded = self.countNumNeededCogdos()
                 bldgsNeeded = self.countNumNeededBuildings()
@@ -400,6 +402,8 @@ class DistributedSuitPlannerAI(DistributedObjectAI.DistributedObjectAI, SuitPlan
                 suitLevel = self.chooseSuitLevel(self.SuitHoodInfo[self.hoodInfoIdx][self.SUIT_HOOD_INFO_LVL], buildingHeight)
             else:
                 suitLevel = self.SuitHoodInfo[self.hoodInfoIdx][self.SUIT_HOOD_INFO_LVL][-1] + 1
+        if suitTrack == None and suitType == None and not newSuit.attemptingTakeover and toonBlockTakeover == None and random.randrange(100) < self.LAUNCHBOT_CHANCE.get(self.canonicalZoneId, 0):
+            suitTrack = SuitDNA.launchbotDept
         suitLevel, suitType, suitTrack = self.pickLevelTypeAndTrack(suitLevel, suitType, suitTrack)
         newSuit.setupSuitDNA(suitLevel, suitType, suitTrack)
         newSuit.buildingHeight = buildingHeight
@@ -427,6 +431,16 @@ class DistributedSuitPlannerAI(DistributedObjectAI.DistributedObjectAI, SuitPlan
             if newSuit.takeoverIsCogdo:
                 self.numAttemptingCogdoTakeover += 1
         return newSuit
+
+    def flyInNear(self, toon, suitName, suitLevel=None):
+        """Land one Cog as close to a toon as there is room for (a testing word uses this)."""
+        here = toon.getPos()
+        points = sorted(self.streetPointList, key=lambda p: (p.getPos() - here).lengthSquared())
+        for point in points[:25]:
+            suit = self.createNewSuit([], [point], suitLevel=suitLevel, suitName=suitName)
+            if suit:
+                return suit
+        return None
 
     def countNumNeededBuildings(self):
         if not self.buildingMgr:
@@ -1212,7 +1226,8 @@ class DistributedSuitPlannerAI(DistributedObjectAI.DistributedObjectAI, SuitPlan
     def suitListQuery(self):
         suitIndexList = []
         for suit in self.suitList:
-            suitIndexList.append(SuitDNA.suitHeadTypes.index(suit.dna.name))
+            if suit.dna.name in SuitDNA.suitHeadTypes:       # the Cog page has no Launchbots on it yet
+                suitIndexList.append(SuitDNA.suitHeadTypes.index(suit.dna.name))
 
         self.sendUpdateToAvatarId(self.air.getAvatarIdFromSender(), 'suitListResponse', [suitIndexList])
 

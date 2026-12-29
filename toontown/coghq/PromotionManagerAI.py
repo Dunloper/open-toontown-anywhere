@@ -40,6 +40,8 @@ class PromotionManagerAI:
 
         self.notify.debug('recoverMerits: multiplier = %s' % multiplier)
         for cogDict in cogList:
+            if cogDict['track'] not in SuitDNA.suitDepts:
+                continue                 # a Launchbot: there is no disguise to earn merits for yet
             dept = SuitDNA.suitDepts.index(cogDict['track'])
             if avId in cogDict['activeToons']:
                 if CogDisguiseGlobals.isSuitComplete(av.getCogParts(), SuitDNA.suitDepts.index(cogDict['track'])):
