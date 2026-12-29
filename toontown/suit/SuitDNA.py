@@ -39,6 +39,16 @@ suitHeadTypes = ['f',
  'tf',
  'm',
  'mh']
+# The Launchbots are listed apart from the other four: saved toons, invasions, Cog buildings and the Cog page are all laid out for four departments of eight.
+launchbotDept = 'r'
+launchbotTypes = ['spc',
+ 'gcn',
+ 'rsc',
+ 'ahd',
+ 'sgz',
+ 'sof',
+ 'hfl',
+ 'tbb']
 suitATypes = ['ym',
  'hh',
  'tbc',
@@ -52,7 +62,10 @@ suitATypes = ['ym',
  'nd',
  'tf',
  'm',
- 'mh']
+ 'mh',
+ 'ahd',
+ 'sof',
+ 'tbb']
 suitBTypes = ['p',
  'ds',
  'b',
@@ -61,7 +74,9 @@ suitBTypes = ['p',
  'bc',
  'ls',
  'tm',
- 'ms']
+ 'ms',
+ 'gcn',
+ 'sgz']
 suitCTypes = ['f',
  'mm',
  'cr',
@@ -70,7 +85,10 @@ suitCTypes = ['f',
  'tw',
  'mb',
  'cc',
- 'gh']
+ 'gh',
+ 'spc',
+ 'rsc',
+ 'hfl']
 suitDepts = ['c',
  'l',
  'm',
@@ -78,11 +96,13 @@ suitDepts = ['c',
 suitDeptFullnames = {'c': TTLocalizer.Bossbot,
  'l': TTLocalizer.Lawbot,
  'm': TTLocalizer.Cashbot,
- 's': TTLocalizer.Sellbot}
+ 's': TTLocalizer.Sellbot,
+ launchbotDept: TTLocalizer.Launchbot}
 suitDeptFullnamesP = {'c': TTLocalizer.BossbotP,
  'l': TTLocalizer.LawbotP,
  'm': TTLocalizer.CashbotP,
- 's': TTLocalizer.SellbotP}
+ 's': TTLocalizer.SellbotP,
+ launchbotDept: TTLocalizer.LaunchbotP}
 corpPolyColor = VBase4(0.95, 0.75, 0.75, 1.0)
 legalPolyColor = VBase4(0.75, 0.75, 0.95, 1.0)
 moneyPolyColor = VBase4(0.65, 0.95, 0.85, 1.0)
@@ -109,7 +129,26 @@ def getSuitBodyType(name):
         print('Unknown body type for suit name: ', name)
 
 
+def isLaunchbot(name):
+    return name in launchbotTypes
+
+
+def getSuitIndex(name):
+    """A number for any Cog, to send over the wire: the four departments first, then the Launchbots."""
+    if name in launchbotTypes:
+        return len(suitHeadTypes) + launchbotTypes.index(name)
+    return suitHeadTypes.index(name)
+
+
+def getSuitByIndex(index):
+    if index >= len(suitHeadTypes):
+        return launchbotTypes[index - len(suitHeadTypes)]
+    return suitHeadTypes[index]
+
+
 def getSuitDept(name):
+    if name in launchbotTypes:
+        return launchbotDept
     index = suitHeadTypes.index(name)
     if index < suitsPerDept:
         return suitDepts[0]
@@ -138,6 +177,8 @@ def getSuitDeptFullname(name):
 
 
 def getSuitType(name):
+    if name in launchbotTypes:
+        return launchbotTypes.index(name) + 1
     index = suitHeadTypes.index(name)
     return index % suitsPerDept + 1
 
@@ -147,6 +188,8 @@ def getRandomSuitType(level, rng = random):
 
 
 def getRandomSuitByDept(dept):
+    if dept == launchbotDept:
+        return random.choice(launchbotTypes)
     deptNumber = suitDepts.index(dept)
     return suitHeadTypes[suitsPerDept * deptNumber + random.randint(0, 7)]
 
@@ -235,6 +278,10 @@ class SuitDNA(AvatarDNA.AvatarDNA):
         if dept == None:
             dept = random.choice(suitDepts)
         self.dept = dept
+        if dept == launchbotDept:
+            self.name = launchbotTypes[level - 1]
+            self.body = getSuitBodyType(self.name)
+            return
         index = suitDepts.index(dept)
         base = index * suitsPerDept
         offset = 0

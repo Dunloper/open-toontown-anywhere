@@ -1,6 +1,7 @@
 from direct.actor import Actor
 from otp.avatar import Avatar
 from . import SuitDNA
+from . import Launchbots
 from toontown.toonbase import ToontownGlobals
 from panda3d.core import *
 from panda3d.otp import *
@@ -147,6 +148,14 @@ bw = (('finger-wag', 'fingerwag', 5),
  ('magic1', 'magic1', 5),
  ('throw-object', 'throw-object', 5),
  ('throw-paper', 'throw-paper', 5))
+spc = (('glower', 'glower', 5), ('magic2', 'magic2', 5), ('throw-paper', 'throw-paper', 3.5))
+gcn = (('phone', 'phone', 5), ('speak', 'speak', 5))
+rsc = (('phone', 'phone', 3.5), ('effort', 'effort', 5), ('throw-paper', 'throw-paper', 3.5))
+ahd = (('speak', 'speak', 5), ('magic1', 'magic1', 5), ('throw-paper', 'throw-paper', 5))
+sgz = (('magic1', 'magic1', 5), ('magic2', 'magic2', 5), ('hold-eraser', 'hold-eraser', 5))
+sof = (('speak', 'speak', 5), ('phone', 'phone', 5), ('throw-paper', 'throw-paper', 5))
+hfl = (('throw-paper', 'throw-paper', 3.5), ('magic1', 'magic1', 5), ('pickpocket', 'pickpocket', 5))
+tbb = (('throw-object', 'throw-object', 5), ('magic2', 'magic2', 5), ('magic3', 'magic3', 5))
 if not ConfigVariableBool('want-new-cogs', 0).value:
     ModelDict = {'a': ('/models/char/suitA-', 4),
      'b': ('/models/char/suitB-', 4),
@@ -218,7 +227,7 @@ def cogExists(filePrefix):
 
 
 def loadSuitAnims(suit, flag = 1):
-    if suit in SuitDNA.suitHeadTypes:
+    if suit in SuitDNA.suitHeadTypes or SuitDNA.isLaunchbot(suit):
         try:
             animList = eval(suit)
         except NameError:
@@ -282,7 +291,6 @@ def unloadSkelDialog():
 
 
 def attachSuitHead(node, suitName):
-    suitIndex = SuitDNA.suitHeadTypes.index(suitName)
     suitDNA = SuitDNA.SuitDNA()
     suitDNA.newSuit(suitName)
     suit = Suit()
@@ -301,7 +309,7 @@ def attachSuitHead(node, suitName):
     head.calcTightBounds(p1, p2)
     d = p2 - p1
     biggest = max(d[0], d[2])
-    column = suitIndex % SuitDNA.suitsPerDept
+    column = SuitDNA.getSuitType(suitName) - 1
     s = (0.2 + column / 100.0) / biggest
     pos = -0.14 + (SuitDNA.suitsPerDept - column - 1) / 135.0
     head.setPosHprScale(0, 0, pos, 180, 0, 0, s, s, s)
@@ -322,7 +330,8 @@ class Suit(Avatar.Avatar):
     medallionColors = {'c': Vec4(0.863, 0.776, 0.769, 1.0),
      's': Vec4(0.843, 0.745, 0.745, 1.0),
      'l': Vec4(0.749, 0.776, 0.824, 1.0),
-     'm': Vec4(0.749, 0.769, 0.749, 1.0)}
+     'm': Vec4(0.749, 0.769, 0.749, 1.0),
+     SuitDNA.launchbotDept: Vec4(1.0, 1.0, 1.0, 1.0)}
 
     def __init__(self):
         try:
@@ -401,7 +410,9 @@ class Suit(Avatar.Avatar):
         self.headTexture = None
         self.loseActor = None
         self.isSkeleton = 0
-        if dna.name == 'f':
+        if SuitDNA.isLaunchbot(dna.name):
+            Launchbots.generate(self)
+        elif dna.name == 'f':
             self.scale = 4.0 / cSize
             self.handColor = SuitDNA.corpPolyColor
             self.generateBody()
@@ -677,6 +688,10 @@ class Suit(Avatar.Avatar):
         phase = 3.5
 
         def __doItTheOldWay__():
+            if dept == SuitDNA.launchbotDept:
+                torsoTex, legTex, armTex = [ Launchbots.loadCloth(part) for part in ('blazer', 'leg', 'sleeve') ]
+                __wear__(torsoTex, legTex, armTex)
+                return
             torsoTex = loader.loadTexture('phase_%s/maps/%s_blazer.jpg' % (phase, dept))
             torsoTex.setMinfilter(Texture.FTLinearMipmapLinear)
             torsoTex.setMagfilter(Texture.FTLinear)
@@ -686,6 +701,9 @@ class Suit(Avatar.Avatar):
             armTex = loader.loadTexture('phase_%s/maps/%s_sleeve.jpg' % (phase, dept))
             armTex.setMinfilter(Texture.FTLinearMipmapLinear)
             armTex.setMagfilter(Texture.FTLinear)
+            __wear__(torsoTex, legTex, armTex)
+
+        def __wear__(torsoTex, legTex, armTex):
             modelRoot.find('**/torso').setTexture(torsoTex, 1)
             modelRoot.find('**/arms').setTexture(armTex, 1)
             modelRoot.find('**/legs').setTexture(legTex, 1)
@@ -793,6 +811,8 @@ class Suit(Avatar.Avatar):
             tieTex = loader.loadTexture('phase_5/maps/cog_robot_tie_legal.jpg')
         elif dept == 'm':
             tieTex = loader.loadTexture('phase_5/maps/cog_robot_tie_money.jpg')
+        elif dept == SuitDNA.launchbotDept:
+            tieTex = Launchbots.loadCloth('tie')
         tieTex.setMinfilter(Texture.FTLinearMipmapLinear)
         tieTex.setMagfilter(Texture.FTLinear)
         tie.setTexture(tieTex, 1)
@@ -814,6 +834,9 @@ class Suit(Avatar.Avatar):
             self.corpMedallion = icons.find('**/LegalIcon').copyTo(chestNull)
         elif dept == 'm':
             self.corpMedallion = icons.find('**/MoneyIcon').copyTo(chestNull)
+        elif dept == SuitDNA.launchbotDept:
+            self.corpMedallion = Launchbots.loadProp('RocketIcon')
+            self.corpMedallion.reparentTo(chestNull)
         self.corpMedallion.setPosHprScale(0.02, 0.05, 0.04, 180.0, 0.0, 0.0, 0.51, 0.51, 0.51)
         self.corpMedallion.setColor(self.medallionColors[dept])
         icons.removeNode()

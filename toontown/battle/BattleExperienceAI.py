@@ -63,7 +63,7 @@ def getBattleExperience(numToons, activeToons, toonExp, toonSkillPtsGained, toon
             level = 0
             typeNum = SuitDNA.suitDepts.index(deathRecord['track'])
         else:
-            typeNum = SuitDNA.suitHeadTypes.index(type)
+            typeNum = SuitDNA.getSuitIndex(type)
         involvedToonIds = deathRecord['activeToons']
         toonBits = 0
         for toonId in involvedToonIds:

@@ -1196,6 +1196,36 @@ class SpawnFieldOffice(MagicWord):
         return f"Spawning a {label} Field Office on block {target.block} (zone {zoneId})."
 
 
+class SpawnLaunchbot(MagicWord):
+    aliases = ["launchbot", "launchbots"]
+    desc = "Flies a Launchbot in on the street you are on, as near to you as it can land."
+    advancedDesc = "~launchbot <1-8, a short name or 'all'> [level]. 1 Space Cadet, 2 Ground Control, 3 Rocket Scientist, 4 Airhead, 5 Star Gazer, 6 Satellite Office, 7 High Flyer, 8 The Big Bang."
+    accessLevel = 'DEVELOPER'
+    execLocation = MagicWordConfig.EXEC_LOC_SERVER
+    affectRange = [MagicWordConfig.AFFECT_SELF]
+    arguments = [("which", str, False, "all"), ("level", int, False, 0)]
+
+    def handleWord(self, invoker, avId, toon, *args):
+        from toontown.hood import ZoneUtil
+        from toontown.suit import SuitDNA
+        which, level = args[0].lower(), args[1]
+        if which == 'all':
+            names = list(SuitDNA.launchbotTypes)
+        elif which in SuitDNA.launchbotTypes:
+            names = [which]
+        elif which.isdigit() and 1 <= int(which) <= len(SuitDNA.launchbotTypes):
+            names = [SuitDNA.launchbotTypes[int(which) - 1]]
+        else:
+            return "Which one? 1 to 8, or 'all'."
+        sp = self.air.suitPlanners.get(ZoneUtil.getBranchZone(toon.zoneId))
+        if sp is None:
+            return "Go to a street first."
+        landed = sum(1 for name in names if sp.flyInNear(toon, name, level or None))
+        if not landed:
+            return "There is no room to land here. Try further along the street."
+        return f"{landed} Launchbot{'' if landed == 1 else 's'} on the way."
+
+
 class SkipCogdoGame(MagicWord):
     aliases = ["skipcogdo", "endcogdogame", "endgame"]
     desc = "Skips the active Field Office minigame and advances to the Barrel Room / next floor."

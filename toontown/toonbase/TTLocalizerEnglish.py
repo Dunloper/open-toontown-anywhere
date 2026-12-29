@@ -1947,22 +1947,27 @@ Bossbot = 'Bossbot'
 Lawbot = 'Lawbot'
 Cashbot = 'Cashbot'
 Sellbot = 'Sellbot'
+Launchbot = 'Launchbot'
 BossbotS = 'a Bossbot'
 LawbotS = 'a Lawbot'
 CashbotS = 'a Cashbot'
 SellbotS = 'a Sellbot'
+LaunchbotS = 'a Launchbot'
 BossbotP = 'Bossbots'
 LawbotP = 'Lawbots'
 CashbotP = 'Cashbots'
 SellbotP = 'Sellbots'
+LaunchbotP = 'Launchbots'
 BossbotSkelS = 'a Bossbot Skelecog'
 LawbotSkelS = 'a Lawbot Skelecog'
 CashbotSkelS = 'a Cashbot Skelecog'
 SellbotSkelS = 'a Sellbot Skelecog'
+LaunchbotSkelS = 'a Launchbot Skelecog'
 BossbotSkelP = 'Bossbot Skelecogs'
 LawbotSkelP = 'Lawbot Skelecogs'
 CashbotSkelP = 'Cashbot Skelecogs'
 SellbotSkelP = 'Sellbot Skelecogs'
+LaunchbotSkelP = 'Launchbot Skelecogs'
 SkeleRevivePostFix = ' v2.0'
 AvatarDetailPanelOK = lOK
 AvatarDetailPanelCancel = lCancel
@@ -2466,6 +2471,30 @@ SuitLegalEagleP = 'Legal Eagles'
 SuitBigWigP = 'Big Wigs'
 SuitFaceoffDefaultTaunts = ['Boo!']
 SuitAttackDefaultTaunts = ['Take that!', 'Take a memo on this!']
+SuitSpaceCadet = 'Space Cadet'
+SuitSpaceCadetS = 'a Space Cadet'
+SuitSpaceCadetP = 'Space Cadets'
+SuitGroundControl = 'Ground Control'
+SuitGroundControlS = 'a Ground Control'
+SuitGroundControlP = 'Ground Controls'
+SuitRocketScientist = 'Rocket Scientist'
+SuitRocketScientistS = 'a Rocket Scientist'
+SuitRocketScientistP = 'Rocket Scientists'
+SuitAirhead = 'Airhead'
+SuitAirheadS = 'an Airhead'
+SuitAirheadP = 'Airheads'
+SuitStarGazer = 'Star Gazer'
+SuitStarGazerS = 'a Star Gazer'
+SuitStarGazerP = 'Star Gazers'
+SuitSatelliteOffice = 'Satellite Office'
+SuitSatelliteOfficeS = 'a Satellite Office'
+SuitSatelliteOfficeP = 'Satellite Offices'
+SuitHighFlyer = 'High Flyer'
+SuitHighFlyerS = 'a High Flyer'
+SuitHighFlyerP = 'High Flyers'
+SuitTheBigBang = 'The Big Bang'
+SuitTheBigBangS = 'The Big Bang'
+SuitTheBigBangP = 'Big Bangs'
 SuitAttackNames = {'Audit': 'Audit!',
  'Bite': 'Bite!',
  'BounceCheck': 'Bounce Check!',
@@ -2532,7 +2561,28 @@ SuitAttackNames = {'Audit': 'Audit!',
  'Tremor': 'Tremor!',
  'Watercooler': 'Watercooler!',
  'Withdrawal': 'Withdrawal!',
- 'WriteOff': 'Write Off!'}
+ 'WriteOff': 'Write Off!',
+ 'PaperAirplane': 'Paper Airplane!',
+ 'Daydream': 'Daydream!',
+ 'LostInSpace': 'Lost in Space!',
+ 'HoldPattern': 'Hold Pattern!',
+ 'RadioStatic': 'Static!',
+ 'RadioCheck': 'Radio Check!',
+ 'RocketFormula': 'Formula!',
+ 'Vacuum': 'Vacuum!',
+ 'EmptyPromise': 'Empty Promise!',
+ 'TunnelVision': 'Tunnel Vision!',
+ 'BlindSpot': 'Blind Spot!',
+ 'SolarFlare': 'Solar Flare!',
+ 'BounceSignal': 'Bounce Signal!',
+ 'DropCall': 'Drop Call!',
+ 'DishOut': 'Dish Out!',
+ 'HostileLaunch': 'Hostile Launch!',
+ 'PriceGouge': 'Price Gouge!',
+ 'Skyrocket': 'Skyrocket!',
+ 'Countdown': 'Countdown!',
+ 'Ignition': 'Ignition!',
+ 'BlastOff': 'Blast Off!'}
 SuitAttackTaunts = {'Audit': ["I believe your books don't balance.",
            "Looks like you're in the red.",
            'Let me help you with your books.',
@@ -3151,7 +3201,112 @@ SuitAttackTaunts = {'Audit': ["I believe your books don't balance.",
               'You can forget about a bonus.',
               "I'll shuffle your accounts around.",
               "You're about to suffer some losses.",
-              'This is going to hurt your bottom line.']}
+              'This is going to hurt your bottom line.'],
+ 'PaperAirplane': ['This memo is urgent!',
+  'Air mail!',
+  'I folded it during the meeting.',
+  'Prepare for landing.',
+  'It flew better in my head.'],
+ 'Daydream': ['Sorry, what were we doing?',
+  'I was just thinking...',
+  "My head's in the clouds. Now yours is.",
+  'Let your mind wander.',
+  'Is it lunch yet?'],
+ 'LostInSpace': ['Does anybody know the way?',
+  'I think we should have turned left.',
+  'I could use some space.',
+  'Whoa, who turned off the floor?',
+  "Don't look down."],
+ 'HoldPattern': ['Please hold.',
+  'Your call is not important to us.',
+  'You are number ninety-nine in line.',
+  'Keep circling, Toon.',
+  'Did you like the music?'],
+ 'RadioStatic': ["Say again? You're breaking up.",
+  'Kssshhhht.',
+  "That's a bad connection.",
+  "I'm getting interference. It's you.",
+  'Try another channel.'],
+ 'RadioCheck': ['Do you read me?',
+  'Testing. Testing. One, two.',
+  'Loud and clear?',
+  'You have a problem.',
+  'Over and out!'],
+ 'RocketFormula': ["It isn't rocket science. Oh wait, it is.",
+  'This one is still a prototype.',
+  'Hold this for a second.',
+  'Do not shake. Too late.',
+  "I've been waiting to test that!"],
+ 'Vacuum': ['Nature hates this one.',
+  "There's plenty of nothing up here.",
+  'Let me clear the air.',
+  'This takes your breath away.',
+  "I'm drawing a blank."],
+ 'EmptyPromise': ['You have my word.',
+  "I'll get right back to you.",
+  "It's in the mail.",
+  "Sign here. It's blank.",
+  'Would I lie to you?'],
+ 'TunnelVision': ['Let me narrow this down.',
+  'Look right here.',
+  'Stay focused.',
+  'I only see one way this ends.',
+  'Eyes on the prize.'],
+ 'BlindSpot': ["You didn't see that coming.",
+  'Now you see it...',
+  'I have my eye on you.',
+  'You must have overlooked something.',
+  'Out of sight, out of business.'],
+ 'SolarFlare': ['You should have worn sunscreen.',
+  "Don't look straight at it.",
+  'Things are heating up.',
+  'The forecast is sunny.',
+  'I saw this one coming for years.'],
+ 'BounceSignal': ["This one's coming back around.",
+  "I'm sending mixed signals.",
+  'Can you hear me now?',
+  'Incoming transmission!',
+  "You're within range."],
+ 'DropCall': ["I'm going into a tunnel.",
+  'Hello? Hello?',
+  'We seem to have lost you.',
+  'That call was a real drop.',
+  "You've been disconnected."],
+ 'DishOut': ['Can you take it?',
+  'I can dish it out all day.',
+  'Dinner is served.',
+  "Here's the dish.",
+  'Compliments of head office.'],
+ 'HostileLaunch': ['Consider this a takeover.',
+  "Three, two, one, you're done.",
+  "My stock is going up. Yours isn't.",
+  'This is a corporate launch.',
+  'Launch is served.'],
+ 'PriceGouge': ['Air is extra up here.',
+  'The price just went up.',
+  "There's a fee for that.",
+  'Did you read the small print?',
+  'That will cost you.'],
+ 'Skyrocket': ['Watch my profits soar.',
+  'The sky was never my limit.',
+  "Everything's going up!",
+  'Look at that growth.',
+  "You can't afford this altitude."],
+ 'Countdown': ['Ten, nine, eight...',
+  'Your time is up.',
+  'T minus you.',
+  "I'm counting on you to lose.",
+  'No holds on this count.'],
+ 'Ignition': ['We have ignition!',
+  "You're fuel to me.",
+  'All engines burning.',
+  'Feel the burn.',
+  'Light it up.'],
+ 'BlastOff': ['We have liftoff!',
+  'Clear the pad!',
+  'Stand back. No, stand there.',
+  'Everybody goes up together!',
+  'This is where it all begins.']}
 BuildingWaitingForVictors = ('Waiting for other players...',)
 ElevatorHopOff = 'Hop off'
 ElevatorStayOff = "If you hop off, you'll need to wait\nfor the elevator to leave or empty."

@@ -356,7 +356,10 @@ def chooseSuitShot(attack, attackDuration):
         else:
             return randomAttackCam(attack['suit'], target['toon'], attack['battle'], attackDuration, openShotDuration, 'suit')
 
-    if name == AUDIT:
+    from . import MovieLaunchbotAttacks
+    if attack['name'] in MovieLaunchbotAttacks.Movies:
+        camTrack.append(defaultCamera(openShotDuration=MovieLaunchbotAttacks.Movies[attack['name']][1]))
+    elif name == AUDIT:
         camTrack.append(defaultCamera())
     elif name == BITE:
         camTrack.append(defaultCamera(openShotDuration=2.8))

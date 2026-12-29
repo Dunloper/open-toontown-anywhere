@@ -7,6 +7,7 @@ from direct.particles import ParticleEffect
 from . import BattleParticles
 from . import BattleProps
 from toontown.toonbase import TTLocalizer
+from toontown.suit import Launchbots
 notify = DirectNotifyGlobal.directNotify.newCategory('MovieUtil')
 SUIT_LOSE_DURATION = 6.0
 SUIT_LURE_DISTANCE = 2.6
@@ -41,7 +42,14 @@ largeSuits = ['f',
  'ms',
  'tf',
  'm',
- 'mh']
+ 'mh',
+ 'spc',
+ 'rsc',
+ 'ahd',
+ 'sgz',
+ 'sof',
+ 'hfl',
+ 'tbb']
 shotDirection = 'left'
 
 def avatarDodge(leftAvatars, rightAvatars, leftData, rightData):
@@ -488,7 +496,9 @@ def getToonTeleportInInterval(toon):
 
 def getSuitRakeOffset(suit):
     suitName = suit.getStyleName()
-    if suitName == 'gh':
+    if Launchbots.isLaunchbot(suitName):
+        return Launchbots.getRakeOffset(suitName)
+    elif suitName == 'gh':
         return 1.4
     elif suitName == 'f':
         return 1.0

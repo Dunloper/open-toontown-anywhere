@@ -596,7 +596,7 @@ class RewardPanel(DirectFrame):
                 cogType = None
                 cogTrack = SuitDNA.suitDepts[cogIndex]
             else:
-                cogType = SuitDNA.suitHeadTypes[cogIndex]
+                cogType = SuitDNA.getSuitByIndex(cogIndex)
                 cogTrack = SuitDNA.getSuitDept(cogType)
             cogList.append({'type': cogType,
              'level': cogLevel,

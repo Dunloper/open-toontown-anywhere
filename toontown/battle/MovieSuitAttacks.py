@@ -113,8 +113,11 @@ def __throwBouncePoint(startPoint, endPoint):
 
 def doSuitAttack(attack):
     notify.debug('building suit attack in doSuitAttack: %s' % attack['name'])
+    from . import MovieLaunchbotAttacks
     name = attack['id']
-    if name == AUDIT:
+    if attack['name'] in MovieLaunchbotAttacks.Movies:
+        suitTrack = MovieLaunchbotAttacks.Movies[attack['name']][0](attack)
+    elif name == AUDIT:
         suitTrack = doAudit(attack)
     elif name == BITE:
         suitTrack = doBite(attack)
@@ -2381,7 +2384,7 @@ def doHangUp(attack):
     receiver = globalPropPool.getProp('receiver')
     suitTrack = getSuitTrack(attack)
     suitName = suit.getStyleName()
-    if suitName == 'tf':
+    if suitName in ('tf', 'sof'):
         phonePosPoints = [Point3(-0.23, 0.01, -0.26), VBase3(5.939, 2.763, -177.591)]
         receiverPosPoints = [Point3(-0.13, -0.07, -0.06), VBase3(-1.854, 2.434, -177.579)]
         receiverAdjustScale = Point3(0.8, 0.8, 0.8)
